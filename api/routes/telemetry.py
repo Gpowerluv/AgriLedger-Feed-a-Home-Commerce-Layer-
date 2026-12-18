@@ -21,5 +21,6 @@ def record_telemetry(payload: TelemetryReading) -> TelemetryResponse:
 def list_telemetry(
     listing_id: UUID | None = Query(default=None),
     limit: int = Query(default=100, ge=1, le=1000),
+    offset: int = Query(default=0, ge=0),
 ) -> list[TelemetryRecord]:
-    return get_repository().list_telemetry(listing_id=listing_id, limit=limit)
+    return get_repository().list_telemetry(listing_id=listing_id, limit=limit, offset=offset)

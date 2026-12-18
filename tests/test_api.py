@@ -171,7 +171,11 @@ def test_telemetry_history() -> None:
     res = client.get(f"/telemetry/?listing_id={listing_id}")
     assert res.status_code == 200
     assert len(res.json()) == 2
-    assert res.json()[1]["risk_level"] == "moderate"
+    assert res.json()[0]["risk_level"] == "moderate"
+    page = client.get(f"/telemetry/?listing_id={listing_id}&limit=1&offset=1")
+    assert len(page.json()) == 1
+    assert page.json()[0]["risk_level"] == "low"
+    assert client.get("/telemetry/?offset=-1").status_code == 422
 
 
 def test_api_key_guard(monkeypatch) -> None:

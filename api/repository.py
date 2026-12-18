@@ -234,12 +234,13 @@ class InMemoryRepository:
             listing_id=payload.listing_id, risk_level=risk, recorded_at=now, alert=alert
         )
 
-    def list_telemetry(self, listing_id: UUID | None = None, limit: int = 100) -> list[TelemetryRecord]:
+    def list_telemetry(self, listing_id: UUID | None = None, limit: int = 100, offset: int = 0) -> list[TelemetryRecord]:
         with self._lock:
             items = list(self.telemetry)
         if listing_id:
             items = [t for t in items if t.listing_id == listing_id]
-        return items[-limit:]
+        items.sort(key=lambda t: (t.recorded_at, t.id), reverse=True)
+        return items[offset : offset + limit]
 
     # -- analytics ---------------------------------------------------------
     def summary(self) -> dict[str, float | int]:
@@ -347,11 +348,11 @@ class PostgresRepository:
         with self._conn() as conn, conn.cursor() as cur:
             if state:
                 cur.execute(
-                    "select * from farms where lower(location_state)=lower(%s) order by created_at limit %s offset %s",
+                    "select * from farms where lower(location_state)=lower(%s) order by created_at, id limit %s offset %s",
                     (state, limit, offset),
                 )
             else:
-                cur.execute("select * from farms order by created_at limit %s offset %s", (limit, offset))
+                cur.execute("select * from farms order by created_at, id limit %s offset %s", (limit, offset))
             return [self._farm(r) for r in cur.fetchall()]
 
     def get_farm(self, farm_id: UUID) -> Farm:
@@ -402,7 +403,7 @@ class PostgresRepository:
         where = f"where {' and '.join(clauses)}" if clauses else ""
         params += [limit, offset]
         with self._conn() as conn, conn.cursor() as cur:
-            cur.execute(f"select * from listings {where} order by created_at limit %s offset %s", params)
+            cur.execute(f"select * from listings {where} order by created_at, id limit %s offset %s", params)
             return [self._listing(r) for r in cur.fetchall()]
 
     def get_listing(self, listing_id: UUID) -> Listing:
@@ -481,7 +482,7 @@ class PostgresRepository:
         where = f"where {' and '.join(clauses)}" if clauses else ""
         params += [limit, offset]
         with self._conn() as conn, conn.cursor() as cur:
-            cur.execute(f"select * from orders {where} order by created_at limit %s offset %s", params)
+            cur.execute(f"select * from orders {where} order by created_at, id limit %s offset %s", params)
             return [self._order(r) for r in cur.fetchall()]
 
     def get_order(self, order_id: UUID) -> Order:
@@ -539,16 +540,16 @@ class PostgresRepository:
             listing_id=payload.listing_id, risk_level=risk, recorded_at=recorded_at, alert=alert
         )
 
-    def list_telemetry(self, listing_id: UUID | None = None, limit: int = 100) -> list[TelemetryRecord]:
+    def list_telemetry(self, listing_id: UUID | None = None, limit: int = 100, offset: int = 0) -> list[TelemetryRecord]:
         with self._conn() as conn, conn.cursor() as cur:
             if listing_id:
                 cur.execute(
-                    "select * from telemetry_readings where listing_id=%s order by recorded_at desc limit %s",
-                    (str(listing_id), limit),
+                    "select * from telemetry_readings where listing_id=%s order by recorded_at desc, id desc limit %s offset %s",
+                    (str(listing_id), limit, offset),
                 )
             else:
                 cur.execute(
-                    "select * from telemetry_readings order by recorded_at desc limit %s", (limit,)
+                    "select * from telemetry_readings order by recorded_at desc, id desc limit %s offset %s", (limit, offset)
                 )
             return [
                 TelemetryRecord(
