@@ -1,0 +1,10 @@
+[project]
+name = "agriledger-mvp"
+version = "0.3.0"
+description = "B2B farm-to-buyer trace, cold-chain risk, and escrow-ready order API"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
