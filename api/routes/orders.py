@@ -1,38 +1,27 @@
 import os
+from typing import Literal
 from uuid import UUID, uuid4
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
-from api.routes.listings import LISTINGS
+from api.db import store
+from api.models import Order, OrderCreate
 
 router = APIRouter()
 
 
-class OrderCreate(BaseModel):
-    listing_id: UUID
-    buyer_name: str = Field(min_length=1)
-    buyer_type: str = Field(pattern="^(grocer|cold_hub|institution)$")
-    quantity_kg: float = Field(gt=0)
-
-
-class Order(OrderCreate):
-    id: UUID
-    gross_amount_ngn: float
-    platform_fee_ngn: float
-    escrow_status: str = "pending"
-
-
-ORDERS: dict[UUID, Order] = {}
+class EscrowUpdate(BaseModel):
+    escrow_status: Literal["pending", "funded", "released", "refunded"]
 
 
 @router.get("/", response_model=list[Order])
 def list_orders() -> list[Order]:
-    return list(ORDERS.values())
+    return list(store.orders.values())
 
 
 @router.post("/", response_model=Order, status_code=201)
 def create_order(payload: OrderCreate) -> Order:
-    listing = LISTINGS.get(payload.listing_id)
+    listing = store.listings.get(payload.listing_id)
     if not listing:
         raise HTTPException(status_code=404, detail="Listing not found")
     if payload.quantity_kg > listing.quantity_kg:
@@ -52,5 +41,14 @@ def create_order(payload: OrderCreate) -> Order:
         gross_amount_ngn=gross,
         platform_fee_ngn=fee,
     )
-    ORDERS[order.id] = order
+    store.orders[order.id] = order
+    return order
+
+
+@router.patch("/{order_id}/escrow", response_model=Order)
+def update_escrow_status(order_id: UUID, payload: EscrowUpdate) -> Order:
+    order = store.orders.get(order_id)
+    if not order:
+        raise HTTPException(status_code=404, detail="Order not found")
+    order.escrow_status = payload.escrow_status
     return order
