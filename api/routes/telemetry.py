@@ -1,26 +1,25 @@
-from datetime import datetime, timezone
 from uuid import UUID
-from fastapi import APIRouter, HTTPException
 
-from api.db import store
-from api.models import TelemetryReading, TelemetryResponse
+from fastapi import APIRouter, Depends, HTTPException, Query
+
+from api.middleware_auth import require_api_key
+from api.models import TelemetryReading, TelemetryRecord, TelemetryResponse
+from api.repository import NotFoundError, get_repository
 
 router = APIRouter()
 
 
-@router.post("/", response_model=TelemetryResponse)
+@router.post("/", response_model=TelemetryResponse, dependencies=[Depends(require_api_key)])
 def record_telemetry(payload: TelemetryReading) -> TelemetryResponse:
-    listing = store.listings.get(payload.listing_id)
-    if not listing:
-        raise HTTPException(status_code=404, detail="Listing not found")
+    try:
+        return get_repository().record_telemetry(payload)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
-    listing.moisture_pct = payload.moisture_pct
-    risk = "high" if payload.moisture_pct >= 20 else "moderate" if payload.moisture_pct >= 15 else "low"
-    if risk == "high":
-        listing.status = "spoiled"
 
-    return TelemetryResponse(
-        listing_id=payload.listing_id,
-        risk_level=risk,
-        recorded_at=datetime.now(timezone.utc),
-    )
+@router.get("/", response_model=list[TelemetryRecord])
+def list_telemetry(
+    listing_id: UUID | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=1000),
+) -> list[TelemetryRecord]:
+    return get_repository().list_telemetry(listing_id=listing_id, limit=limit)

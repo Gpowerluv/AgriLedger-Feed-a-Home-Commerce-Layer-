@@ -3,23 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AgriLedger MVP — Operator Console</title>
+    <title>AgriLedger — Operator Console</title>
     <style>
-      body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
+      body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
       section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
       label { display: block; margin-top: 0.5rem; font-size: 0.9rem; }
       input, select, button { margin-top: 0.25rem; padding: 0.45rem; width: 100%; box-sizing: border-box; }
       button { cursor: pointer; font-weight: 600; margin-top: 0.75rem; }
-      pre { background: #111; color: #eee; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
+      pre { background: #111; color: #eee; padding: 0.75rem; border-radius: 6px; overflow-x: auto; font-size: 0.8rem; }
+      .row { display: flex; gap: 0.5rem; } .row > * { flex: 1; }
+      .hint { font-size: 0.8rem; color: #555; }
+      #status { font-weight: 600; }
     </style>
   </head>
   <body>
-    <h1>AgriLedger MVP</h1>
-    <p>Farm-to-buyer listings, 5% fee-tracked orders, and cold-chain risk telemetry.</p>
+    <h1>AgriLedger</h1>
+    <p>Farm-to-buyer listings, indicative fee calculations, and moisture-risk telemetry. Prototype only: escrow statuses do not move or verify money. <span id="status">Checking API…</span></p>
 
     <section>
-      <h2>API Base URL</h2>
-      <input id="api-base" value="http://127.0.0.1:8000" />
+      <h2>Connection</h2>
+      <label>API Base URL <input id="api-base" /></label>
+      <label>API Key (required for protected data and changes when configured) <input id="api-key" type="password" placeholder="X-API-Key" /></label>
+      <p class="hint">Defaults to this page's origin (works on localhost and on Render). API docs: <a href="/docs" target="_blank" rel="noopener">/docs</a> · Health: <a href="/health" target="_blank" rel="noopener">/health</a></p>
     </section>
 
     <section>
@@ -63,101 +68,149 @@
     </section>
 
     <section>
-      <h2>4. Post Telemetry</h2>
+      <h2>4. Advance Escrow</h2>
+      <form id="escrow-form">
+        <label>Order UUID <input name="order_id" id="escrow-order-id" required /></label>
+        <label>New Status
+          <select name="escrow_status">
+            <option value="funded">funded (pending → funded)</option>
+            <option value="released">released (funded → released)</option>
+            <option value="refunded">refunded</option>
+          </select>
+        </label>
+        <button type="submit">Update Escrow</button>
+        <p class="hint">Manual tracking only — this does not verify, hold, release, or refund funds.</p>
+      </form>
+    </section>
+
+    <section>
+      <h2>5. Post Telemetry</h2>
       <form id="telemetry-form">
         <label>Listing UUID <input name="listing_id" id="telemetry-listing-id" required /></label>
         <label>Moisture (%) <input name="moisture_pct" type="number" step="0.1" value="21.5" required /></label>
         <label>Ambient Temp (C) <input name="ambient_temp_c" type="number" step="0.1" value="32.0" /></label>
         <button type="submit">Record Telemetry</button>
+        <p class="hint">Moisture ≥15% = moderate risk, ≥20% = high risk (listing flagged spoiled + alert generated; thresholds require pilot validation).</p>
       </form>
     </section>
 
     <section>
       <h2>Live Output</h2>
-      <button id="refresh-btn" type="button">Refresh All</button>
-      <pre id="output">Click Refresh All after starting uvicorn api.main:app --reload</pre>
+      <div class="row">
+        <button id="refresh-btn" type="button">Refresh All</button>
+
+      </div>
+      <pre id="output">Loading…</pre>
     </section>
 
     <script>
-      const apiBase = () => document.getElementById("api-base").value.replace(/\/$/, "");
+      const baseInput = document.getElementById("api-base");
+      baseInput.value = window.location.origin;
+      const apiBase = () => baseInput.value.replace(/\/$/, "");
       const out = document.getElementById("output");
+      const statusEl = document.getElementById("status");
+
+      function headers(json = true) {
+        const h = {};
+        if (json) h["Content-Type"] = "application/json";
+        const key = document.getElementById("api-key").value.trim();
+        if (key) h["X-API-Key"] = key;
+        return h;
+      }
+
+      async function api(path, opts = {}) {
+        const res = await fetch(`${apiBase()}${path}`, { ...opts, headers: headers(opts.body !== undefined) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(`${res.status} ${path}: ${JSON.stringify(data)}`);
+        return data;
+      }
+
+      function show(data) { out.textContent = JSON.stringify(data, null, 2); }
 
       async function refresh() {
-        const base = apiBase();
-        const [farms, listings, orders, summary] = await Promise.all([
-          fetch(`${base}/farms/`).then(r => r.json()),
-          fetch(`${base}/listings/`).then(r => r.json()),
-          fetch(`${base}/orders/`).then(r => r.json()),
-          fetch(`${base}/analytics/summary`).then(r => r.json()),
-        ]);
-        out.textContent = JSON.stringify({ summary, farms, listings, orders }, null, 2);
+        try {
+          const [health, farms, listings, orders, summary, telemetry] = await Promise.all([
+            api("/health"), api("/farms/"), api("/listings/"), api("/orders/"),
+            api("/analytics/summary"), api("/telemetry/"),
+          ]);
+          statusEl.textContent = `API ${health.status} · store: ${health.store} · v${health.version}`;
+          show({ health, summary, farms, listings, orders, telemetry });
+        } catch (e) {
+          statusEl.textContent = "API unreachable — check Base URL.";
+          show({ error: String(e) });
+        }
       }
 
       document.getElementById("farm-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        const res = await fetch(`${apiBase()}/farms/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.fromEntries(fd.entries())),
-        }).then(r => r.json());
-        if (res.id) document.getElementById("listing-farm-id").value = res.id;
-        await refresh();
+        try {
+          const res = await api("/farms/", { method: "POST", body: JSON.stringify(Object.fromEntries(fd.entries())) });
+          if (res.id) document.getElementById("listing-farm-id").value = res.id;
+          show(res);
+          await refresh();
+        } catch (err) { show({ error: String(err) }); }
       });
 
       document.getElementById("listing-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        const res = await fetch(`${apiBase()}/listings/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            farm_id: fd.get("farm_id"),
-            crop_type: fd.get("crop_type"),
-            quantity_kg: Number(fd.get("quantity_kg")),
-            unit_price_ngn: Number(fd.get("unit_price_ngn")),
+        try {
+          const res = await api("/listings/", { method: "POST", body: JSON.stringify({
+            farm_id: fd.get("farm_id"), crop_type: fd.get("crop_type"),
+            quantity_kg: Number(fd.get("quantity_kg")), unit_price_ngn: Number(fd.get("unit_price_ngn")),
             moisture_pct: fd.get("moisture_pct") ? Number(fd.get("moisture_pct")) : null,
-          }),
-        }).then(r => r.json());
-        if (res.id) {
-          document.getElementById("order-listing-id").value = res.id;
-          document.getElementById("telemetry-listing-id").value = res.id;
-        }
-        await refresh();
+          })});
+          if (res.id) {
+            document.getElementById("order-listing-id").value = res.id;
+            document.getElementById("telemetry-listing-id").value = res.id;
+          }
+          show(res);
+          await refresh();
+        } catch (err) { show({ error: String(err) }); }
       });
 
       document.getElementById("order-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        await fetch(`${apiBase()}/orders/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            listing_id: fd.get("listing_id"),
-            buyer_name: fd.get("buyer_name"),
-            buyer_type: fd.get("buyer_type"),
-            quantity_kg: Number(fd.get("quantity_kg")),
-          }),
-        });
-        await refresh();
+        try {
+          const res = await api("/orders/", { method: "POST", body: JSON.stringify({
+            listing_id: fd.get("listing_id"), buyer_name: fd.get("buyer_name"),
+            buyer_type: fd.get("buyer_type"), quantity_kg: Number(fd.get("quantity_kg")),
+          })});
+          if (res.id) document.getElementById("escrow-order-id").value = res.id;
+          show(res);
+          await refresh();
+        } catch (err) { show({ error: String(err) }); }
+      });
+
+      document.getElementById("escrow-form").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        try {
+          const res = await api(`/orders/${fd.get("order_id")}/escrow`, {
+            method: "PATCH", body: JSON.stringify({ escrow_status: fd.get("escrow_status") }),
+          });
+          show(res);
+          await refresh();
+        } catch (err) { show({ error: String(err) }); }
       });
 
       document.getElementById("telemetry-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const fd = new FormData(e.target);
-        await fetch(`${apiBase()}/telemetry/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            listing_id: fd.get("listing_id"),
-            moisture_pct: Number(fd.get("moisture_pct")),
+        try {
+          const res = await api("/telemetry/", { method: "POST", body: JSON.stringify({
+            listing_id: fd.get("listing_id"), moisture_pct: Number(fd.get("moisture_pct")),
             ambient_temp_c: fd.get("ambient_temp_c") ? Number(fd.get("ambient_temp_c")) : null,
-          }),
-        });
-        await refresh();
+          })});
+          show(res);
+          await refresh();
+        } catch (err) { show({ error: String(err) }); }
       });
 
       document.getElementById("refresh-btn").addEventListener("click", refresh);
+      refresh();
     </script>
   </body>
 </html>

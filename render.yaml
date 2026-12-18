@@ -3,8 +3,20 @@ services:
     name: agriledger-mvp-api
     runtime: docker
     plan: free
+    healthCheckPath: /health
     envVars:
       - key: APP_ENV
         value: production
       - key: PLATFORM_FEE_RATE
         value: "0.05"
+      - key: ALLOWED_ORIGINS
+        value: "*"
+      - key: LOG_LEVEL
+        value: INFO
+      # Secrets — set in the Render dashboard (never commit real values):
+      - key: DATABASE_URL
+        sync: false
+      - key: AGRILEDGER_API_KEY
+        sync: false
+      - key: ALERT_WEBHOOK_URL
+        sync: false

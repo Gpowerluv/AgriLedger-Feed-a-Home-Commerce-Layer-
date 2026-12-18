@@ -1,5 +1,20 @@
+"""Spoilage alert formatting + optional webhook dispatch.
+
+Alerts are always built as a structured payload. If ALERT_WEBHOOK_URL is
+set, the payload is POSTed there (best-effort, never blocks the request).
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import urllib.request
 from datetime import datetime, timezone
 from uuid import UUID
+
+from api.config import get_alert_webhook_url
+
+logger = logging.getLogger(__name__)
 
 
 def format_spoilage_alert(
@@ -22,3 +37,24 @@ def format_spoilage_alert(
             else "Monitor storage ventilation and re-check within 6 hours."
         ),
     }
+
+
+def dispatch_alert(alert: dict) -> bool:
+    """POST alert to ALERT_WEBHOOK_URL if configured. Returns True if sent."""
+    url = get_alert_webhook_url()
+    if not url:
+        logger.info("Alert (no webhook configured): %s", json.dumps(alert))
+        return False
+    try:
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(alert).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:  # noqa: S310 (operator-configured URL)
+            logger.info("Alert dispatched: HTTP %s", resp.status)
+        return True
+    except Exception:  # noqa: BLE001 - never break telemetry ingestion
+        logger.exception("Failed to dispatch alert webhook")
+        return False

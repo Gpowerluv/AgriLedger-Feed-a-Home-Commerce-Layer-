@@ -1,15 +1,16 @@
-import os
-from uuid import UUID
+"""Backwards-compatible store handle.
 
-from api.models import Farm, Listing, Order
+New code should use `api.repository.get_repository()`. `store` is kept so
+older imports (`from api.db import store`) keep working and expose the
+in-memory dicts for tests/scripts that inspect them directly.
+"""
 
+from api.repository import InMemoryRepository, get_repository
 
-class InMemoryStore:
-    def __init__(self) -> None:
-        self.farms: dict[UUID, Farm] = {}
-        self.listings: dict[UUID, Listing] = {}
-        self.orders: dict[UUID, Order] = {}
-        self.database_url: str | None = os.getenv("DATABASE_URL")
+# Legacy in-memory store (kept for compatibility / inspection).
+store = InMemoryRepository()
 
-
-store = InMemoryStore()
+# Active repository (Postgres if DATABASE_URL set, else in-memory).
+# NOTE: routes resolve the repository per-request via get_repository(),
+# so tests can reset it without stale references.
+repository = get_repository()

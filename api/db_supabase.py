@@ -1,7 +1,8 @@
-"""Optional PostgreSQL/Supabase helper for migrating off InMemoryStore.
+"""PostgreSQL / Supabase helpers.
 
-Install: pip install "psycopg[binary]"
-Set DATABASE_URL in your environment before calling fetch_counts().
+Live mode is enabled automatically when DATABASE_URL is set — the API then
+uses `PostgresRepository` (see api/repository.py). This module keeps the
+small standalone helpers used by scripts and health checks.
 """
 
 import os
@@ -35,3 +36,13 @@ def fetch_counts() -> dict[str, int]:
             cur.execute("select count(*) from orders")
             orders = cur.fetchone()[0]
     return {"farms": farms, "listings": listings, "orders": orders}
+
+
+def ping_database() -> bool:
+    try:
+        with get_conn() as conn:
+            with conn.cursor() as cur:
+                cur.execute("select 1")
+                return cur.fetchone() is not None
+    except Exception:
+        return False
