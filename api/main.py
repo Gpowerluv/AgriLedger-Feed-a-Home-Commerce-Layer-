@@ -1,10 +1,20 @@
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from api.routes.farms import router as farms_router
 from api.routes.listings import router as listings_router
 from api.routes.orders import router as orders_router
 from api.routes.telemetry import router as telemetry_router
 
-app = FastAPI(title="AgriLedger MVP API", version="0.1.0")
+app = FastAPI(title="AgriLedger MVP API", version="0.2.0")
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.get("/health")
@@ -12,6 +22,7 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+app.include_router(farms_router, prefix="/farms", tags=["farms"])
 app.include_router(listings_router, prefix="/listings", tags=["listings"])
 app.include_router(orders_router, prefix="/orders", tags=["orders"])
 app.include_router(telemetry_router, prefix="/telemetry", tags=["telemetry"])
