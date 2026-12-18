@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: agriledger-mvp-api
+    runtime: docker
+    plan: free
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PLATFORM_FEE_RATE
+        value: "0.05"
