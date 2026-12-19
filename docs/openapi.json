@@ -1962,6 +1962,50 @@
           }
         }
       }
+    },
+    "/test-weather/forecast": {
+      "get": {
+        "tags": [
+          "test weather"
+        ],
+        "summary": "Forecast",
+        "operationId": "forecast_test_weather_forecast_get",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "benin-city",
+              "type": "string",
+              "default": "benin-city",
+              "title": "Location"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2226,6 +2270,107 @@
           "contact_phone"
         ],
         "title": "FarmCreate"
+      },
+      "Forecast": {
+        "properties": {
+          "location": {
+            "type": "string",
+            "title": "Location"
+          },
+          "timezone": {
+            "type": "string",
+            "const": "Africa/Lagos",
+            "title": "Timezone"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Retrieved At"
+          },
+          "source": {
+            "type": "string",
+            "const": "Open-Meteo",
+            "title": "Source"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastDay"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "location",
+          "timezone",
+          "retrieved_at",
+          "source",
+          "days"
+        ],
+        "title": "Forecast"
+      },
+      "ForecastDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "minimum_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum C"
+          },
+          "maximum_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum C"
+          },
+          "precipitation_probability_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precipitation Probability Pct"
+          },
+          "precipitation_total_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precipitation Total Mm"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "minimum_c",
+          "maximum_c",
+          "precipitation_probability_pct",
+          "precipitation_total_mm"
+        ],
+        "title": "ForecastDay"
       },
       "HTTPValidationError": {
         "properties": {
