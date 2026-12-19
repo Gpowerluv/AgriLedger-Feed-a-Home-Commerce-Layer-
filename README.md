@@ -15,13 +15,13 @@ pip install -r requirements.txt
 uvicorn api.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open `/` for the console, `/docs` for API documentation and `/health` for health status. If `AGRILEDGER_API_KEY` is set, enter it in the console before pressing Refresh. Do not share the key. Both reads and writes require it; this shared key is not a substitute for per-user authentication.
+Open `/` for the marketplace home, `/account` for buyer/seller test sign-in, `/operator` for the operator console, `/docs` for API documentation and `/health` for health status. If `AGRILEDGER_API_KEY` is set, enter it in the console before pressing Refresh. Do not share the key. Both reads and writes require it; this shared key is not a substitute for per-user authentication.
 
 ## Deployment preparation (Render + PostgreSQL/Supabase)
 
 1. Provision a private PostgreSQL database and back it up. For an existing installation, test the schema changes on a backup first. Apply `data/schema.sql` with an appropriately privileged database administrator; `CREATE TABLE IF NOT EXISTS` is not a general migration system.
 2. Create a Render web service from this repository using its Dockerfile. In the Render dashboard set `APP_ENV=production`, `DATABASE_URL` to the private PostgreSQL connection string (use provider-recommended TLS), and `AGRILEDGER_API_KEY` to a long random secret. Set `PLATFORM_FEE_RATE` as needed. Never commit or share secrets. Production refuses to start without the database and key.
-3. Open the Render service URL, enter the API key, and press Refresh. Cross-origin access is off by default. Configure `ALLOWED_ORIGINS` to the exact allowed frontend origins if using a separate frontend; the same-origin console does not need CORS. For existing deployments, check and remove any old wildcard value in Render. The health endpoint is public and should report `store: postgres`.
+3. Open the Render service URL followed by `/operator`, enter the API key, and press Refresh. Cross-origin access is off by default. Configure `ALLOWED_ORIGINS` to the exact allowed frontend origins if using a separate frontend; the same-origin console does not need CORS. For existing deployments, check and remove any old wildcard value in Render. The health endpoint is public and should report `store: postgres`.
 4. Run `X_API_KEY=... bash scripts/smoke_test.sh https://YOUR-TEST-HOST` against a **test environment only**: it creates records and changes statuses. Verify backups, restore procedure, access control and monitoring before any real records.
 
 `ALERT_WEBHOOK_URL` is optional and receives alert payloads; configure only a trusted HTTPS endpoint. Delivery can fail without retry. Consult `.env.example` for settings. Deploying is not automatic: an actual hosted URL exists only after a service is provisioned.
@@ -44,7 +44,7 @@ The moisture thresholds are generic placeholders, not crop-specific food-safety 
 
 ## Optional test marketplace
 
-`/marketplace` is a read-only demonstration, not a buyer account or ordering flow. Public access is **disabled by default**. To try it on a test deployment only, first back up the database and apply `data/marketplace_migration.sql` to a disposable/test database, then set `ENABLE_PUBLIC_MARKETPLACE=true` and configure a strong `AGRILEDGER_API_KEY`. No existing listings are automatically public. Use the operator console's Manage visibility form only after obtaining permission to publish each listing's crop, price, remaining quantity and state. No farm name, contact phone, buyer or order information is published by this endpoint. Unpublish at any time; held, sold and spoiled lots are not displayed. A held lot will reappear if manually made available while still published. The consent and inspection decisions are not yet attributed or audited. This feature does not provide a contact mechanism, user accounts, privacy compliance, payments or settlement.
+`/` and `/marketplace` show the read-only public demo; buyer and seller test accounts use the separate `/account` workspace. Public access is **disabled by default**. To try it on a test deployment only, first back up the database and apply `data/marketplace_migration.sql` to a disposable/test database, then set `ENABLE_PUBLIC_MARKETPLACE=true` and configure a strong `AGRILEDGER_API_KEY`. No existing listings are automatically public. Use the operator console's Manage visibility form only after obtaining permission to publish each listing's crop, price, remaining quantity and state. No farm name, contact phone, buyer or order information is published by this endpoint. Unpublish at any time; held, sold and spoiled lots are not displayed. A held lot will reappear if manually made available while still published. The consent and inspection decisions are not yet attributed or audited. This feature does not provide a contact mechanism, user accounts, privacy compliance, payments or settlement.
 
 ## Test account foundation (not marketplace authorization)
 

@@ -51,10 +51,18 @@ def test_health() -> None:
     assert "version" in body
 
 
-def test_root_serves_console() -> None:
+def test_root_serves_marketplace() -> None:
     res = client.get("/")
     assert res.status_code == 200
     assert "AgriLedger" in res.text
+    assert 'href="/account"' in res.text
+    assert 'href="/account#signup"' in res.text
+    assert 'href="/operator"' in res.text
+    assert "Good food starts with a connection" in res.text
+    operator = client.get("/operator")
+    assert operator.status_code == 200
+    assert "Connect your workspace" in operator.text
+    assert 'href="/account"' in operator.text
 
 
 def test_full_farm_to_analytics_flow() -> None:
@@ -246,7 +254,7 @@ def test_sub_kobo_order_rejected_without_reducing_stock() -> None:
 
 
 def test_console_security_headers() -> None:
-    response = client.get('/')
+    response = client.get('/operator')
     assert "connect-src 'self'" in response.headers['content-security-policy']
     assert response.headers['cache-control'] == 'no-store'
 
@@ -459,3 +467,11 @@ def test_trade_concurrent_stock_reservation_and_same_request_id(monkeypatch):
     with ThreadPoolExecutor(max_workers=2) as pool:
         responses = list(pool.map(attempt, (buyer1, buyer2)))
     assert sum(x is not None for x in responses) == 1
+
+
+def test_account_page_displays_login_and_signup():
+    response = client.get('/account')
+    assert response.status_code == 200
+    assert 'id="signed-out"' in response.text
+    assert 'id="login"' in response.text
+    assert 'id="signup"' in response.text

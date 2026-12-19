@@ -1,6 +1,6 @@
 """AgriLedger API prototype.
 
-Serves the JSON API plus the operator console at `/` (web/index.html).
+Serves the marketplace at `/` and the operator console at `/operator`.
 Persistence: Postgres when DATABASE_URL is set, in-memory otherwise.
 """
 
@@ -71,7 +71,7 @@ async def security_headers(request: Request, call_next):  # type: ignore[no-unty
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
-    if request.url.path in ("/", "/marketplace", "/account"):
+    if request.url.path in ("/", "/marketplace", "/account", "/operator"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
@@ -108,10 +108,12 @@ def health(response: Response) -> dict:
 
 @app.get("/", include_in_schema=False)
 def root():
-    web_index = Path(__file__).resolve().parent.parent / "web" / "index.html"
-    if web_index.exists():
-        return FileResponse(web_index, media_type="text/html")
-    return {"service": "AgriLedger API", "version": VERSION, "docs": "/docs", "health": "/health"}
+    return FileResponse(Path(__file__).resolve().parent.parent / "web" / "marketplace.html", media_type="text/html")
+
+
+@app.get("/operator", include_in_schema=False)
+def operator_console():
+    return FileResponse(Path(__file__).resolve().parent.parent / "web" / "index.html", media_type="text/html")
 
 
 app.include_router(farms_router, prefix="/farms", tags=["farms"], dependencies=[Depends(require_api_key)])
