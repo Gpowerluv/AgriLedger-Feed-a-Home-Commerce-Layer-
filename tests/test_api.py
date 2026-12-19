@@ -528,3 +528,12 @@ def test_recovery_page_removes_tokens_from_url():
     assert 'id="recover"' in text
     assert 'id="reset-form"' in text
     assert "history.replaceState(null,'',location.pathname+location.search)" in text
+
+
+def test_farmer_guided_listing_and_privacy_copy():
+    html = client.get('/account').text
+    for element in ('id="wizard-0"', 'id="wizard-4"', 'id="listen-help"', 'id="draft-save"', 'id="draft-clear"'):
+        assert element in html
+    assert 'stored on this device—not sent' in html
+    assert 'not a weather forecast or a food-safety decision' in html
+    assert 'No payment will be taken' in html
