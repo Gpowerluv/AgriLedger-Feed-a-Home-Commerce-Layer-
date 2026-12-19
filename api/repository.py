@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import threading
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from uuid import UUID, uuid4
 
 from api.alerts import dispatch_alert, format_spoilage_alert
@@ -30,6 +30,7 @@ from api.models import (
 )
 
 CENT = Decimal("0.01")
+MAX_ORDER_AMOUNT = Decimal("999999999999.99")  # numeric(14,2)
 
 
 class NotFoundError(Exception):
@@ -48,6 +49,15 @@ class InvalidTransitionError(Exception):
     def __init__(self, detail: str):
         super().__init__(detail)
         self.detail = detail
+
+
+def calculate_order_amounts(quantity: Decimal, price: Decimal) -> tuple[Decimal, Decimal]:
+    """Calculate positive, database-safe indicative amounts before changing inventory."""
+    gross = (quantity * price).quantize(CENT, rounding=ROUND_HALF_UP)
+    if gross <= 0 or gross > MAX_ORDER_AMOUNT:
+        raise ValidationError_("Order amount must be at least ₦0.01 and fit the supported limit")
+    fee = (gross * get_fee_rate()).quantize(CENT, rounding=ROUND_HALF_UP)
+    return gross, fee
 
 
 # ---------------------------------------------------------------------------
@@ -144,9 +154,7 @@ class InMemoryRepository:
             if payload.quantity_kg > listing.quantity_kg:
                 raise ValidationError_("Requested quantity exceeds listing")
 
-            fee_rate = get_fee_rate()
-            gross = (payload.quantity_kg * listing.unit_price_ngn).quantize(CENT)
-            fee = (gross * fee_rate).quantize(CENT)
+            gross, fee = calculate_order_amounts(payload.quantity_kg, listing.unit_price_ngn)
 
             listing.quantity_kg = (listing.quantity_kg - payload.quantity_kg).quantize(CENT)
             listing.updated_at = utcnow()
@@ -442,8 +450,7 @@ class PostgresRepository:
                 raise ValidationError_(f"Listing is not available (status: {listing.status})")
             if payload.quantity_kg > listing.quantity_kg:
                 raise ValidationError_("Requested quantity exceeds listing")
-            gross = (payload.quantity_kg * listing.unit_price_ngn).quantize(CENT)
-            fee = (gross * get_fee_rate()).quantize(CENT)
+            gross, fee = calculate_order_amounts(payload.quantity_kg, listing.unit_price_ngn)
             remaining = (listing.quantity_kg - payload.quantity_kg).quantize(CENT)
             new_status = "sold" if remaining == 0 else listing.status
             cur.execute(

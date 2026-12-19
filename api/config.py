@@ -10,9 +10,9 @@ def get_fee_rate() -> Decimal:
     raw = os.getenv("PLATFORM_FEE_RATE", "0.05")
     try:
         rate = Decimal(raw)
-    except InvalidOperation:
-        rate = Decimal("0.05")
-    if rate < 0 or rate > 1:
+    except InvalidOperation as exc:
+        raise ValueError("PLATFORM_FEE_RATE must be a finite number between 0 and 1") from exc
+    if not rate.is_finite() or rate < 0 or rate > 1:
         raise ValueError("PLATFORM_FEE_RATE must be between 0 and 1")
     return rate
 
@@ -20,17 +20,17 @@ def get_fee_rate() -> Decimal:
 def get_allowed_origins() -> tuple[list[str], bool]:
     """Return (origins, allow_credentials).
 
-    ALLOWED_ORIGINS env: comma-separated list, or "*" (default).
-    Wildcard + credentials is invalid per CORS spec, so credentials
-    are only enabled for an explicit origin list.
+    ALLOWED_ORIGINS env: comma-separated list, or "*" for public cross-origin access.
+    Defaults to no cross-origin access; same-origin requests still work.
+    Cross-origin credentials are disabled.
     """
-    raw = os.getenv("ALLOWED_ORIGINS", "*").strip()
+    raw = os.getenv("ALLOWED_ORIGINS", "").strip()
     if raw == "*":
         return ["*"], False
     origins = [o.strip() for o in raw.split(",") if o.strip()]
-    if not origins or "*" in origins:
+    if "*" in origins:
         return ["*"], False
-    return origins, True
+    return origins, False
 
 
 def get_api_key() -> str | None:

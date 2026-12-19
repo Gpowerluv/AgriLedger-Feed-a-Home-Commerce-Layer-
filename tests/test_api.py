@@ -213,3 +213,58 @@ def test_quantity_precision_is_rejected() -> None:
     farm = _make_farm(client)
     response = client.post('/listings/', json={'farm_id': farm, 'crop_type': 'Cassava', 'quantity_kg': '0.001', 'unit_price_ngn': '3'})
     assert response.status_code == 422
+
+
+def test_unrepresentable_order_rejected_without_reducing_stock() -> None:
+    farm = _make_farm(client)
+    listing_res = client.post('/listings/', json={
+        'farm_id': farm, 'crop_type': 'Cassava',
+        'quantity_kg': '9999999999.99', 'unit_price_ngn': '9999999999.99',
+    })
+    assert listing_res.status_code == 201
+    listing = listing_res.json()['id']
+    response = client.post('/orders/', json={
+        'listing_id': listing, 'buyer_name': 'Test', 'buyer_type': 'grocer',
+        'quantity_kg': '9999999999.99',
+    })
+    assert response.status_code == 400
+    assert client.get(f'/listings/{listing}').json()['quantity_kg'] == '9999999999.99'
+    assert client.get('/orders/').json() == []
+
+
+def test_sub_kobo_order_rejected_without_reducing_stock() -> None:
+    farm = _make_farm(client)
+    listing = client.post('/listings/', json={
+        'farm_id': farm, 'crop_type': 'Test', 'quantity_kg': '1.00', 'unit_price_ngn': '0.01',
+    }).json()['id']
+    response = client.post('/orders/', json={
+        'listing_id': listing, 'buyer_name': 'Test', 'buyer_type': 'grocer', 'quantity_kg': '0.01',
+    })
+    assert response.status_code == 400
+    assert client.get(f'/listings/{listing}').json()['quantity_kg'] == '1.00'
+
+
+def test_console_security_headers() -> None:
+    response = client.get('/')
+    assert "connect-src 'self'" in response.headers['content-security-policy']
+    assert response.headers['cache-control'] == 'no-store'
+
+
+def test_concurrent_orders_cannot_oversell() -> None:
+    from concurrent.futures import ThreadPoolExecutor
+    farm = _make_farm(client)
+    listing = _make_listing(client, farm, qty=10)
+    payload = {'listing_id': listing, 'buyer_name': 'Test', 'buyer_type': 'grocer', 'quantity_kg': 10}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(lambda _: client.post('/orders/', json=payload), range(2)))
+    assert sorted(r.status_code for r in responses) == [201, 400]
+    assert len(client.get('/orders/').json()) == 1
+    assert client.get(f'/listings/{listing}').json()['quantity_kg'] == '0.00'
+
+
+def test_missing_resources_are_404():
+    missing = '11111111-1111-1111-1111-111111111111'
+    assert client.get(f'/farms/{missing}').status_code == 404
+    assert client.get(f'/listings/{missing}').status_code == 404
+    assert client.get(f'/orders/{missing}').status_code == 404
+    assert client.post('/telemetry/', json={'listing_id': missing, 'moisture_pct': 12}).status_code == 404

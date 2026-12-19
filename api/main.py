@@ -12,7 +12,7 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import Depends
 from api.middleware_auth import require_api_key
-from api.config import get_api_key, is_production
+from api.config import get_api_key, is_production, get_fee_rate
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -32,6 +32,7 @@ VERSION = "0.4.0-prototype"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    get_fee_rate()  # Fail closed for invalid financial configuration.
     if is_production():
         if not get_api_key() or not get_database_url():
             raise RuntimeError("Production requires DATABASE_URL and AGRILEDGER_API_KEY")
@@ -67,6 +68,12 @@ async def security_headers(request: Request, call_next):  # type: ignore[no-unty
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
+    if request.url.path == "/":
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+            "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+            "img-src 'self' data:; object-src 'none'; base-uri 'self'"
+        )
     return response
 
 

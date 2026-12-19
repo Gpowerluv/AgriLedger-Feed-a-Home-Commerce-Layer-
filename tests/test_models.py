@@ -44,3 +44,28 @@ def test_risk_thresholds() -> None:
     assert risk_for_moisture(15.0) == "moderate"
     assert risk_for_moisture(19.9) == "moderate"
     assert risk_for_moisture(20.0) == "high"
+
+
+def test_fee_configuration_rejects_invalid_or_non_finite(monkeypatch):
+    from api.config import get_fee_rate
+    for value in ('invalid', 'NaN', 'Infinity', '-1', '1.01'):
+        monkeypatch.setenv('PLATFORM_FEE_RATE', value)
+        with pytest.raises(ValueError):
+            get_fee_rate()
+    monkeypatch.setenv('PLATFORM_FEE_RATE', '0.05')
+    assert get_fee_rate() == Decimal('0.05')
+
+
+def test_order_amounts_round_half_up():
+    from api.repository import calculate_order_amounts
+    gross, fee = calculate_order_amounts(Decimal('1.00'), Decimal('1.10'))
+    assert gross == Decimal('1.10')
+    assert fee == Decimal('0.06')
+
+
+def test_cors_defaults_to_same_origin(monkeypatch):
+    from api.config import get_allowed_origins
+    monkeypatch.delenv('ALLOWED_ORIGINS', raising=False)
+    assert get_allowed_origins() == ([], False)
+    monkeypatch.setenv('ALLOWED_ORIGINS', 'https://dashboard.example')
+    assert get_allowed_origins() == (['https://dashboard.example'], False)

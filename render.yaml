@@ -10,7 +10,7 @@ services:
       - key: PLATFORM_FEE_RATE
         value: "0.05"
       - key: ALLOWED_ORIGINS
-        value: "*"
+        value: ""
       - key: LOG_LEVEL
         value: INFO
       # Secrets — set in the Render dashboard (never commit real values):
