@@ -537,3 +537,25 @@ def test_farmer_guided_listing_and_privacy_copy():
     assert 'stored on this device—not sent' in html
     assert 'not a weather forecast or a food-safety decision' in html
     assert 'No payment will be taken' in html
+
+
+def test_farmer_guide_is_separate_and_worker_is_scoped():
+    page = client.get('/farmer-guide')
+    assert page.status_code == 200
+    assert "this guide only" in page.text
+    assert 'will not work offline' in page.text
+    assert "connect-src 'self'" in page.headers['content-security-policy']
+    worker = client.get('/farmer-guide-sw.js')
+    assert worker.status_code == 200
+    assert 'javascript' in worker.headers['content-type']
+    assert '/test-trading' not in worker.text
+    assert "url.pathname !== GUIDE" in worker.text
+    assert 'href="/farmer-guide"' in client.get('/').text
+
+
+def test_offline_worker_only_caches_public_guide():
+    import shutil
+    import subprocess
+    if not shutil.which('node'):
+        pytest.skip('Node is required for service-worker isolation test')
+    subprocess.run(['node', 'tests/offline_worker_check.cjs'], check=True, timeout=15)

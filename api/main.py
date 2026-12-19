@@ -71,7 +71,7 @@ async def security_headers(request: Request, call_next):  # type: ignore[no-unty
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
-    if request.url.path in ("/", "/marketplace", "/account", "/operator"):
+    if request.url.path in ("/", "/marketplace", "/account", "/operator", "/farmer-guide"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
@@ -136,3 +136,13 @@ app.include_router(trading_router, prefix="/test-trading", tags=["test trading"]
 @app.get("/account", include_in_schema=False)
 def account_page():
     return FileResponse(Path(__file__).resolve().parent.parent / "web" / "account.html", media_type="text/html")
+
+
+@app.get("/farmer-guide", include_in_schema=False)
+def farmer_guide():
+    return FileResponse(Path(__file__).resolve().parent.parent / "web" / "farmer-guide.html", media_type="text/html")
+
+
+@app.get("/farmer-guide-sw.js", include_in_schema=False)
+def farmer_guide_worker():
+    return FileResponse(Path(__file__).resolve().parent.parent / "web" / "farmer-guide-sw.js", media_type="text/javascript")
