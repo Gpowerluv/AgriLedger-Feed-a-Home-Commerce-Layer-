@@ -20,6 +20,8 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from api.config import get_allowed_origins, get_app_env, get_database_url
 from api.repository import get_repository
+from api.routes.accounts import router as accounts_router
+from api.routes.marketplace import router as marketplace_router
 from api.routes.analytics import router as analytics_router
 from api.routes.farms import router as farms_router
 from api.routes.listings import router as listings_router
@@ -57,7 +59,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=_origins,
     allow_credentials=_allow_credentials,
-    allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "OPTIONS"],
     allow_headers=["Content-Type", "X-API-Key"],
 )
 
@@ -68,7 +70,7 @@ async def security_headers(request: Request, call_next):  # type: ignore[no-unty
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Cache-Control"] = "no-store"
-    if request.url.path == "/":
+    if request.url.path in ("/", "/marketplace", "/account"):
         response.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline'; "
             "style-src 'self' 'unsafe-inline'; connect-src 'self'; "
@@ -116,3 +118,17 @@ app.include_router(listings_router, prefix="/listings", tags=["listings"], depen
 app.include_router(orders_router, prefix="/orders", tags=["orders"], dependencies=[Depends(require_api_key)])
 app.include_router(telemetry_router, prefix="/telemetry", tags=["telemetry"], dependencies=[Depends(require_api_key)])
 app.include_router(analytics_router, prefix="/analytics", tags=["analytics"], dependencies=[Depends(require_api_key)])
+
+
+@app.get("/marketplace", include_in_schema=False)
+def marketplace_page():
+    return FileResponse(Path(__file__).resolve().parent.parent / "web" / "marketplace.html", media_type="text/html")
+
+
+app.include_router(marketplace_router, prefix="/public-marketplace", tags=["marketplace"])
+app.include_router(accounts_router, prefix="/accounts", tags=["accounts"])
+
+
+@app.get("/account", include_in_schema=False)
+def account_page():
+    return FileResponse(Path(__file__).resolve().parent.parent / "web" / "account.html", media_type="text/html")

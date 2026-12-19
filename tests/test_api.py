@@ -95,7 +95,8 @@ def test_full_farm_to_analytics_flow() -> None:
     assert summary["total_farms"] == 1
     assert summary["total_orders"] == 1
     assert summary["platform_revenue_ngn"] == 3500.0
-    assert summary["spoiled_lots"] == 1
+    assert summary["spoiled_lots"] == 0
+    assert client.get(f"/listings/{listing_id}").json()["status"] == "reserved"
 
 
 def test_listing_requires_existing_farm() -> None:
@@ -268,3 +269,120 @@ def test_missing_resources_are_404():
     assert client.get(f'/listings/{missing}').status_code == 404
     assert client.get(f'/orders/{missing}').status_code == 404
     assert client.post('/telemetry/', json={'listing_id': missing, 'moisture_pct': 12}).status_code == 404
+
+
+def test_high_risk_listing_is_held_until_manual_review():
+    farm = _make_farm(client)
+    listing = client.post('/listings/', json={
+        'farm_id': farm, 'crop_type': 'Test', 'quantity_kg': '10',
+        'unit_price_ngn': '3', 'moisture_pct': 21,
+    }).json()
+    assert listing['status'] == 'reserved'
+    listing_id = listing['id']
+    order = {'listing_id': listing_id, 'buyer_name': 'Test', 'buyer_type': 'grocer', 'quantity_kg': 1}
+    assert client.post('/orders/', json=order).status_code == 400
+    assert client.post('/telemetry/', json={'listing_id': listing_id, 'moisture_pct': 10}).status_code == 200
+    assert client.get(f'/listings/{listing_id}').json()['status'] == 'reserved'
+    assert client.patch(f'/listings/{listing_id}/status', json={'status': 'available'}).status_code == 200
+    assert client.post('/orders/', json=order).status_code == 201
+    assert client.post('/telemetry/', json={'listing_id': listing_id, 'moisture_pct': 25}).json()['risk_level'] == 'high'
+    assert client.get(f'/listings/{listing_id}').json()['status'] == 'reserved'
+    assert client.patch(f'/listings/{listing_id}/status', json={'status': 'spoiled'}).status_code == 200
+    assert client.get('/analytics/summary').json()['spoiled_lots'] == 1
+
+
+def test_marketplace_is_opt_in_private_and_suppresses_unavailable(monkeypatch):
+    monkeypatch.setenv('AGRILEDGER_API_KEY', 'secret')
+    monkeypatch.setenv('ENABLE_PUBLIC_MARKETPLACE', 'true')
+    headers = {'X-API-Key': 'secret'}
+    farm = client.post('/farms/', headers=headers, json={
+        'name': 'Private Farm', 'location_state': 'Edo', 'cluster_area': 'Secret area',
+        'contact_phone': '123456789',
+    }).json()['id']
+    listing = client.post('/listings/', headers=headers, json={
+        'farm_id': farm, 'crop_type': 'Cassava', 'quantity_kg': 10, 'unit_price_ngn': 50,
+    }).json()['id']
+    url = f'/public-marketplace/listings/{listing}/publication'
+    assert client.get('/public-marketplace/listings').json() == []
+    assert client.put(url, json={'published': True}).status_code == 401
+    assert client.put(url, headers=headers, json={'published': True}).status_code == 204
+    data = client.get('/public-marketplace/listings?crop=assa').json()
+    assert len(data) == 1
+    assert set(data[0]) == {'id', 'crop_type', 'quantity_kg', 'unit_price_ngn', 'location_state'}
+    assert 'Private Farm' not in str(data) and '123456789' not in str(data) and 'Secret area' not in str(data)
+    assert client.get('/public-marketplace/listings?crop=maize').json() == []
+    assert client.get('/farms/').status_code == 401
+    client.post('/telemetry/', headers=headers, json={'listing_id': listing, 'moisture_pct': 25})
+    assert client.get('/public-marketplace/listings').json() == []
+    client.patch(f'/listings/{listing}/status', headers=headers, json={'status': 'available'})
+    assert len(client.get('/public-marketplace/listings').json()) == 1
+    assert client.put(url, headers=headers, json={'published': False}).status_code == 204
+    assert client.get('/public-marketplace/listings').json() == []
+    assert client.put('/public-marketplace/listings/11111111-1111-1111-1111-111111111111/publication', headers=headers, json={'published': True}).status_code == 404
+
+
+def test_marketplace_disabled_by_default(monkeypatch):
+    monkeypatch.delenv('ENABLE_PUBLIC_MARKETPLACE', raising=False)
+    assert client.get('/public-marketplace/listings').status_code == 404
+    assert client.get('/marketplace').status_code == 200
+
+
+def test_marketplace_publication_requires_configured_key(monkeypatch):
+    monkeypatch.setenv('ENABLE_PUBLIC_MARKETPLACE', 'true')
+    monkeypatch.delenv('AGRILEDGER_API_KEY', raising=False)
+    farm = _make_farm(client)
+    listing = _make_listing(client, farm)
+    assert client.put(f'/public-marketplace/listings/{listing}/publication', json={'published': True}).status_code == 503
+    assert client.get('/public-marketplace/listings').json() == []
+
+
+def test_account_authentication_and_immutable_roles(monkeypatch):
+    from uuid import uuid4
+    import httpx
+    from api.routes import accounts
+    monkeypatch.setenv('ENABLE_ACCOUNTS', 'true')
+    monkeypatch.setenv('SUPABASE_URL', 'https://test.supabase.co')
+    monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY', 'publishable-test')
+    ids = {'buyer-token': str(uuid4()), 'seller-token': str(uuid4())}
+    def provider(method, path, **kwargs):
+        if path == 'signup':
+            return httpx.Response(200, json={'id': 'not-exposed'})
+        if path.startswith('token?'):
+            return httpx.Response(200, json={'access_token': 'buyer-token', 'expires_in': 3600, 'refresh_token': 'never-return'})
+        token = kwargs.get('token')
+        if token not in ids:
+            return httpx.Response(401, json={})
+        return httpx.Response(200, json={'id': ids[token], 'email_confirmed_at': '2026-01-01T00:00:00Z'})
+    monkeypatch.setattr(accounts, 'provider_request', provider)
+    creds = {'email': 'test@example.com', 'password': 'long-password'}
+    assert client.post('/accounts/signup', json=creds).status_code == 202
+    login = client.post('/accounts/login', json=creds)
+    assert login.status_code == 200 and 'refresh_token' not in login.json()
+    assert client.get('/accounts/profile').status_code == 401
+    assert client.get('/accounts/profile', headers={'Authorization': 'Bearer forged'}).status_code == 401
+    buyer = {'Authorization': 'Bearer buyer-token'}
+    seller = {'Authorization': 'Bearer seller-token'}
+    assert client.post('/accounts/profile', headers=buyer, json={'role': 'buyer'}).status_code == 200
+    assert client.post('/accounts/profile', headers=buyer, json={'role': 'seller'}).status_code == 409
+    assert client.get('/accounts/profile', headers=seller).status_code == 404
+    assert client.post('/accounts/profile', headers=seller, json={'role': 'seller'}).json()['user_id'] == ids['seller-token']
+    assert client.get('/accounts/profile', headers=buyer).json()['role'] == 'buyer'
+
+
+def test_accounts_disabled_and_unconfigured(monkeypatch):
+    monkeypatch.delenv('ENABLE_ACCOUNTS', raising=False)
+    assert client.post('/accounts/login', json={'email': 'test@example.com', 'password': 'password1'}).status_code == 404
+    monkeypatch.setenv('ENABLE_ACCOUNTS', 'true')
+    monkeypatch.setenv('SUPABASE_URL', 'http://localhost')
+    monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY', 'key')
+    assert client.get('/accounts/profile', headers={'Authorization': 'Bearer test'}).status_code == 503
+
+
+def test_account_unconfirmed_email_is_rejected(monkeypatch):
+    import httpx
+    from api.routes import accounts
+    monkeypatch.setenv('ENABLE_ACCOUNTS', 'true')
+    monkeypatch.setenv('SUPABASE_URL', 'https://test.supabase.co')
+    monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY', 'test')
+    monkeypatch.setattr(accounts, 'provider_request', lambda *a, **kw: httpx.Response(200, json={'id': '11111111-1111-1111-1111-111111111111', 'email_confirmed_at': None}))
+    assert client.get('/accounts/profile', headers={'Authorization': 'Bearer test'}).status_code == 401

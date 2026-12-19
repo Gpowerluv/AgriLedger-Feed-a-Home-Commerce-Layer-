@@ -72,6 +72,18 @@ class InMemoryRepository:
         self.listings: dict[UUID, Listing] = {}
         self.orders: dict[UUID, Order] = {}
         self.telemetry: list[TelemetryRecord] = []
+        self.marketplace_published: set[UUID] = set()
+        self.account_profiles: dict[UUID, str] = {}
+
+    def create_account_profile(self, user_id: UUID, role: str) -> dict:
+        with self._lock:
+            existing = self.account_profiles.setdefault(user_id, role)
+            return {"user_id": user_id, "role": existing}
+
+    def get_account_profile(self, user_id: UUID) -> dict | None:
+        with self._lock:
+            role = self.account_profiles.get(user_id)
+            return {"user_id": user_id, "role": role} if role else None
 
     # -- farms -------------------------------------------------------------
     def create_farm(self, payload: FarmCreate) -> Farm:
@@ -100,7 +112,8 @@ class InMemoryRepository:
             if payload.farm_id not in self.farms:
                 raise NotFoundError("Farm not found")
             now = utcnow()
-            listing = Listing(id=uuid4(), created_at=now, updated_at=now, **payload.model_dump())
+            status = "reserved" if payload.moisture_pct is not None and risk_for_moisture(payload.moisture_pct) == "high" else "available"
+            listing = Listing(id=uuid4(), status=status, created_at=now, updated_at=now, **payload.model_dump())
             self.listings[listing.id] = listing
             return listing
 
@@ -140,6 +153,23 @@ class InMemoryRepository:
             listing.status = status  # type: ignore[assignment]
             listing.updated_at = utcnow()
             return listing
+
+    def set_marketplace_publication(self, listing_id: UUID, published: bool) -> None:
+        with self._lock:
+            if listing_id not in self.listings:
+                raise NotFoundError("Listing not found")
+            if published:
+                self.marketplace_published.add(listing_id)
+            else:
+                self.marketplace_published.discard(listing_id)
+
+    def list_marketplace(self, *, crop: str | None = None, limit: int = 20, offset: int = 0) -> list[dict]:
+        with self._lock:
+            listings = sorted(self.listings.values(), key=lambda l: (l.created_at, l.id))
+            return [{"id": l.id, "crop_type": l.crop_type, "quantity_kg": l.quantity_kg,
+                     "unit_price_ngn": l.unit_price_ngn, "location_state": self.farms[l.farm_id].location_state}
+                    for l in listings if l.id in self.marketplace_published and l.status == "available"
+                    and l.quantity_kg > 0 and (not crop or crop.casefold() in l.crop_type.casefold())][offset:offset + limit]
 
     # -- orders ------------------------------------------------------------
     def create_order(self, payload: OrderCreate) -> Order:
@@ -221,8 +251,8 @@ class InMemoryRepository:
             now = utcnow()
             listing.moisture_pct = payload.moisture_pct
             listing.updated_at = now
-            if risk == "high" and listing.status in ("available", "reserved"):
-                listing.status = "spoiled"
+            if risk == "high" and listing.status == "available":
+                listing.status = "reserved"
             record = TelemetryRecord(
                 id=uuid4(),
                 listing_id=payload.listing_id,
@@ -302,6 +332,17 @@ class PostgresRepository:
     def _conn(self):
         return self._psycopg.connect(self._url, row_factory=self._dict_row)
 
+    def create_account_profile(self, user_id: UUID, role: str) -> dict:
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("insert into account_profiles (user_id, role) values (%s, %s) on conflict do nothing", (str(user_id), role))
+            cur.execute("select user_id, role from account_profiles where user_id=%s", (str(user_id),))
+            return cur.fetchone()
+
+    def get_account_profile(self, user_id: UUID) -> dict | None:
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("select user_id, role from account_profiles where user_id=%s", (str(user_id),))
+            return cur.fetchone()
+
     @staticmethod
     def _farm(row: dict) -> Farm:
         return Farm(
@@ -377,14 +418,15 @@ class PostgresRepository:
             if not cur.fetchone():
                 raise NotFoundError("Farm not found")
             cur.execute(
-                "insert into listings (farm_id, crop_type, quantity_kg, unit_price_ngn, moisture_pct)"
-                " values (%s,%s,%s,%s,%s) returning *",
+                "insert into listings (farm_id, crop_type, quantity_kg, unit_price_ngn, moisture_pct, status)"
+                " values (%s,%s,%s,%s,%s,%s) returning *",
                 (
                     str(payload.farm_id),
                     payload.crop_type,
                     str(payload.quantity_kg),
                     str(payload.unit_price_ngn),
                     payload.moisture_pct,
+                    "reserved" if payload.moisture_pct is not None and risk_for_moisture(payload.moisture_pct) == "high" else "available",
                 ),
             )
             return self._listing(cur.fetchone())
@@ -438,6 +480,26 @@ class PostgresRepository:
         if not row:
             raise NotFoundError("Listing not found")
         return self._listing(row)
+
+    def set_marketplace_publication(self, listing_id: UUID, published: bool) -> None:
+        with self._conn() as conn, conn.cursor() as cur:
+            cur.execute("select id from listings where id=%s for update", (str(listing_id),))
+            if not cur.fetchone():
+                raise NotFoundError("Listing not found")
+            if published:
+                cur.execute("insert into marketplace_publications (listing_id) values (%s) on conflict do nothing", (str(listing_id),))
+            else:
+                cur.execute("delete from marketplace_publications where listing_id=%s", (str(listing_id),))
+
+    def list_marketplace(self, *, crop: str | None = None, limit: int = 20, offset: int = 0) -> list[dict]:
+        with self._conn() as conn, conn.cursor() as cur:
+            # Treat filter text literally, not as SQL LIKE wildcards.
+            cur.execute("select l.id, l.crop_type, l.quantity_kg, l.unit_price_ngn, f.location_state "
+                        "from marketplace_publications p join listings l on l.id=p.listing_id "
+                        "join farms f on f.id=l.farm_id where l.status='available' and l.quantity_kg>0 "
+                        "and (%s::text is null or position(lower(%s::text) in lower(l.crop_type))>0) "
+                        "order by l.created_at, l.id limit %s offset %s", (crop, crop, limit, offset))
+            return list(cur.fetchall())
 
     def create_order(self, payload: OrderCreate) -> Order:
         with self._conn() as conn, conn.cursor() as cur:
@@ -527,8 +589,8 @@ class PostgresRepository:
                 raise NotFoundError("Listing not found")
             listing = self._listing(row)
             new_status = listing.status
-            if risk == "high" and listing.status in ("available", "reserved"):
-                new_status = "spoiled"
+            if risk == "high" and listing.status == "available":
+                new_status = "reserved"
             cur.execute(
                 "update listings set moisture_pct=%s, status=%s, updated_at=now() where id=%s",
                 (payload.moisture_pct, new_status, str(payload.listing_id)),

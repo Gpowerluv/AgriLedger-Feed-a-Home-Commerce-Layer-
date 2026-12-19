@@ -32,9 +32,9 @@ def format_spoilage_alert(
         "risk_level": risk_level,
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "recommended_action": (
-            "Dispatch immediately or reroute to cold hub / discount buyer."
+            "Hold the lot for inspection. Do not sell until a qualified person reviews it."
             if risk_level == "high"
-            else "Monitor storage ventilation and re-check within 6 hours."
+            else "Inspect the lot and check storage conditions using crop-specific guidance."
         ),
     }
 

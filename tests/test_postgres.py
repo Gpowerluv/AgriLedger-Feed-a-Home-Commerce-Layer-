@@ -37,3 +37,55 @@ def test_postgres_transaction_and_telemetry():
     from api.models import TelemetryReading
     assert repo.record_telemetry(TelemetryReading(listing_id=listing.id, moisture_pct=12)).risk_level == "low"
     assert len(repo.list_telemetry(listing.id)) == 1
+
+
+def test_postgres_high_risk_hold_and_review():
+    import psycopg
+    from api.models import TelemetryReading
+
+    with psycopg.connect(URL) as conn:
+        conn.execute(Path('data/schema.sql').read_text())
+    repo = PostgresRepository(URL)
+    farm = repo.create_farm(FarmCreate(name='Review', location_state='Edo', contact_phone='123456'))
+    listing = repo.create_listing(ListingCreate(farm_id=farm.id, crop_type='Test', quantity_kg='10', unit_price_ngn='3', moisture_pct=21))
+    assert listing.status == 'reserved'
+    repo.record_telemetry(TelemetryReading(listing_id=listing.id, moisture_pct=10))
+    assert repo.get_listing(listing.id).status == 'reserved'
+    repo.update_listing_status(listing.id, 'available')
+    repo.record_telemetry(TelemetryReading(listing_id=listing.id, moisture_pct=25))
+    assert repo.get_listing(listing.id).status == 'reserved'
+    repo.update_listing_status(listing.id, 'spoiled')
+    assert repo.get_listing(listing.id).status == 'spoiled'
+
+
+def test_postgres_publication_visibility():
+    import psycopg
+    from api.models import TelemetryReading
+
+    with psycopg.connect(URL) as conn:
+        conn.execute(Path('data/schema.sql').read_text())
+        conn.execute(Path('data/marketplace_migration.sql').read_text())
+    repo = PostgresRepository(URL)
+    farm = repo.create_farm(FarmCreate(name='Private name', location_state='Edo', contact_phone='123456'))
+    listing = repo.create_listing(ListingCreate(farm_id=farm.id, crop_type='Unique Test Crop', quantity_kg='10', unit_price_ngn='3'))
+    assert not any(row['id'] == listing.id for row in repo.list_marketplace(crop='Unique Test Crop'))
+    repo.set_marketplace_publication(listing.id, True)
+    matches = [row for row in repo.list_marketplace(crop='Unique Test Crop') if row['id'] == listing.id]
+    assert len(matches) == 1
+    assert set(matches[0]) == {'id', 'crop_type', 'quantity_kg', 'unit_price_ngn', 'location_state'}
+    repo.record_telemetry(TelemetryReading(listing_id=listing.id, moisture_pct=25))
+    assert not any(row['id'] == listing.id for row in repo.list_marketplace(crop='Unique Test Crop'))
+    repo.set_marketplace_publication(listing.id, False)
+
+
+def test_postgres_account_profile_is_separate_and_immutable():
+    import psycopg
+    from uuid import uuid4
+    with psycopg.connect(URL) as conn:
+        conn.execute(Path('data/accounts_migration.sql').read_text())
+    repo = PostgresRepository(URL)
+    buyer, stranger = uuid4(), uuid4()
+    assert repo.get_account_profile(buyer) is None
+    assert repo.create_account_profile(buyer, 'buyer')['role'] == 'buyer'
+    assert repo.create_account_profile(buyer, 'seller')['role'] == 'buyer'
+    assert repo.get_account_profile(stranger) is None
