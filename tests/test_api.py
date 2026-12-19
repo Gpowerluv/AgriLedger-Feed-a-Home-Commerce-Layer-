@@ -475,3 +475,56 @@ def test_account_page_displays_login_and_signup():
     assert 'id="signed-out"' in response.text
     assert 'id="login"' in response.text
     assert 'id="signup"' in response.text
+
+
+def test_account_recovery_password_and_logout(monkeypatch):
+    import httpx
+    from api.routes import accounts
+    calls = []
+    monkeypatch.setenv('ENABLE_ACCOUNTS', 'true')
+    monkeypatch.setenv('SUPABASE_URL', 'https://test.supabase.co')
+    monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY', 'test')
+    def provider(method, path, **kwargs):
+        calls.append((method, path, kwargs))
+        if path == 'recover':
+            return httpx.Response(400, json={'error': 'not disclosed'})
+        if path == 'user' and method == 'GET':
+            if kwargs.get('token') != 'valid-recovery-token':
+                return httpx.Response(401, json={})
+            return httpx.Response(200, json={'id': '11111111-1111-1111-1111-111111111111', 'email_confirmed_at': '2026-01-01T00:00:00Z'})
+        if path == 'user' and method == 'PUT':
+            return httpx.Response(200, json={})
+        if path == 'logout?scope=local':
+            return httpx.Response(204)
+        raise AssertionError(path)
+    monkeypatch.setattr(accounts, 'provider_request', provider)
+    recovery = client.post('/accounts/recover', json={'email': 'test@example.com'})
+    assert recovery.status_code == 202
+    assert recovery.json() == {'message': 'If the address is eligible, a recovery email will be sent.'}
+    assert client.put('/accounts/password', json={'password': 'new-password'}).status_code == 401
+    assert client.put('/accounts/password', headers={'Authorization': 'Bearer invalid'}, json={'password': 'new-password'}).status_code == 401
+    auth = {'Authorization': 'Bearer valid-recovery-token'}
+    assert client.put('/accounts/password', headers=auth, json={'password': 'short'}).status_code == 422
+    assert client.put('/accounts/password', headers=auth, json={'password': 'new-password'}).status_code == 204
+    assert calls[-1] == ('PUT', 'user', {'token': 'valid-recovery-token', 'body': {'password': 'new-password'}})
+    assert client.post('/accounts/logout', headers=auth).status_code == 204
+    assert calls[-1][1] == 'logout?scope=local'
+    assert client.post('/accounts/logout').status_code == 401
+
+
+def test_recovery_service_failures_do_not_appear_successful(monkeypatch):
+    import httpx
+    from api.routes import accounts
+    monkeypatch.setenv('ENABLE_ACCOUNTS', 'true')
+    monkeypatch.setenv('SUPABASE_URL', 'https://test.supabase.co')
+    monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY', 'test')
+    monkeypatch.setattr(accounts, 'provider_request', lambda *a, **kw: httpx.Response(503))
+    assert client.post('/accounts/recover', json={'email': 'test@example.com'}).status_code == 503
+    assert client.post('/accounts/logout', headers={'Authorization': 'Bearer test'}).status_code == 503
+
+
+def test_recovery_page_removes_tokens_from_url():
+    text = client.get('/account').text
+    assert 'id="recover"' in text
+    assert 'id="reset-form"' in text
+    assert "history.replaceState(null,'',location.pathname+location.search)" in text

@@ -31,6 +31,14 @@ class Credentials(BaseModel):
     password: str = Field(min_length=8, max_length=128)
 
 
+class RecoveryRequest(BaseModel):
+    email: str = Field(min_length=3, max_length=254)
+
+
+class PasswordUpdate(BaseModel):
+    password: str = Field(min_length=8, max_length=128)
+
+
 class LoginResponse(BaseModel):
     access_token: str
     token_type: Literal['bearer'] = 'bearer'
@@ -85,18 +93,32 @@ def login(payload: Credentials):
     return LoginResponse(access_token=token, expires_in=expires)
 
 
-def current_user(authorization: str | None = Header(default=None)) -> UUID:
-    settings()
+@router.post('/recover', status_code=202)
+def request_recovery(payload: RecoveryRequest):
+    response = provider_request('POST', 'recover', body=payload.model_dump())
+    if response.status_code >= 500 or response.status_code == 429:
+        raise HTTPException(status_code=503, detail='Account service unavailable or rate limited')
+    # Do not disclose whether the address exists or was accepted by the provider.
+    return {'message': 'If the address is eligible, a recovery email will be sent.'}
+
+
+def bearer_token(authorization: str | None) -> str:
     if not authorization or not authorization.startswith('Bearer ') or not authorization[7:].strip():
         raise HTTPException(status_code=401, detail='Sign in required')
-    response = provider_request('GET', 'user', token=authorization[7:].strip())
+    return authorization[7:].strip()
+
+
+def current_user(authorization: str | None = Header(default=None)) -> UUID:
+    settings()
+    token = bearer_token(authorization)
+    response = provider_request('GET', 'user', token=token)
     if response.status_code >= 500 or response.status_code == 429:
         raise HTTPException(status_code=503, detail='Account service unavailable or rate limited')
     if response.status_code != 200:
         raise HTTPException(status_code=401, detail='Invalid or expired session')
     try:
         user = response.json()
-        if not user.get('email_confirmed_at'):
+        if not isinstance(user, dict) or not user.get('email_confirmed_at'):
             raise ValueError('Email unconfirmed')
         return UUID(user['id'])
     except (KeyError, TypeError, ValueError):
@@ -117,3 +139,26 @@ def get_profile(user_id: UUID = Depends(current_user)):
     if profile is None:
         raise HTTPException(status_code=404, detail='Choose an account role first')
     return profile
+
+
+@router.put('/password', status_code=204)
+def update_password(payload: PasswordUpdate, authorization: str | None = Header(default=None),
+                    user_id: UUID = Depends(current_user)):
+    # The provider validates the bearer token again on the mutation.
+    response = provider_request('PUT', 'user', token=bearer_token(authorization), body=payload.model_dump())
+    if response.status_code >= 500 or response.status_code == 429:
+        raise HTTPException(status_code=503, detail='Account service unavailable or rate limited')
+    if response.status_code in (401, 403):
+        raise HTTPException(status_code=401, detail='Invalid or expired recovery link')
+    if not 200 <= response.status_code < 300:
+        raise HTTPException(status_code=400, detail='Password could not be updated; request a new link or try another password')
+
+
+@router.post('/logout', status_code=204)
+def logout(authorization: str | None = Header(default=None)):
+    settings()
+    response = provider_request('POST', 'logout?scope=local', token=bearer_token(authorization))
+    if response.status_code >= 500 or response.status_code == 429:
+        raise HTTPException(status_code=503, detail='Account service unavailable or rate limited')
+    if not 200 <= response.status_code < 300:
+        raise HTTPException(status_code=401, detail='Invalid or expired session')
