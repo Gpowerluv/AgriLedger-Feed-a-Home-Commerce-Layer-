@@ -21,6 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from api.config import get_allowed_origins, get_app_env, get_database_url
 from api.repository import get_repository
 from api.routes.accounts import router as accounts_router
+from api.routes.trading import router as trading_router
 from api.routes.marketplace import router as marketplace_router
 from api.routes.analytics import router as analytics_router
 from api.routes.farms import router as farms_router
@@ -127,6 +128,7 @@ def marketplace_page():
 
 app.include_router(marketplace_router, prefix="/public-marketplace", tags=["marketplace"])
 app.include_router(accounts_router, prefix="/accounts", tags=["accounts"])
+app.include_router(trading_router, prefix="/test-trading", tags=["test trading"])
 
 
 @app.get("/account", include_in_schema=False)

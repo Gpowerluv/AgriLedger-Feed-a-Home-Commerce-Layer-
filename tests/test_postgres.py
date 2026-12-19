@@ -89,3 +89,32 @@ def test_postgres_account_profile_is_separate_and_immutable():
     assert repo.create_account_profile(buyer, 'buyer')['role'] == 'buyer'
     assert repo.create_account_profile(buyer, 'seller')['role'] == 'buyer'
     assert repo.get_account_profile(stranger) is None
+
+
+def test_postgres_trade_concurrency_and_cancellation():
+    import psycopg
+    from decimal import Decimal
+    from uuid import uuid4
+    from api.trading import trade_store
+    with psycopg.connect(URL) as conn:
+        conn.execute(Path('data/accounts_migration.sql').read_text())
+        conn.execute(Path('data/trading_migration.sql').read_text())
+    repo = PostgresRepository(URL)
+    seller, buyer1, buyer2 = uuid4(), uuid4(), uuid4()
+    repo.create_account_profile(seller, 'seller')
+    repo.create_account_profile(buyer1, 'buyer')
+    repo.create_account_profile(buyer2, 'buyer')
+    store = trade_store(repo)
+    listing = store.create_listing(seller, {'crop':'Integration', 'state':'Edo', 'quantity_kg':Decimal('10'), 'price_ngn':Decimal('3')})
+    def buy(buyer):
+        try:
+            return store.place_order(buyer, listing['id'], Decimal('10'), uuid4())
+        except ValidationError_:
+            return None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        orders = [x for x in pool.map(buy, [buyer1, buyer2]) if x]
+    assert len(orders) == 1
+    order = orders[0]
+    assert store.cancel(order['buyer_id'], order['id'])['status'] == 'cancelled'
+    assert store.cancel(order['buyer_id'], order['id'])['status'] == 'cancelled'
+    assert store.my_listings(seller)[0]['quantity_kg'] == Decimal('10')

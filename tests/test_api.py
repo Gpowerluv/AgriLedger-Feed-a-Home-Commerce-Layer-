@@ -386,3 +386,76 @@ def test_account_unconfirmed_email_is_rejected(monkeypatch):
     monkeypatch.setenv('SUPABASE_PUBLISHABLE_KEY', 'test')
     monkeypatch.setattr(accounts, 'provider_request', lambda *a, **kw: httpx.Response(200, json={'id': '11111111-1111-1111-1111-111111111111', 'email_confirmed_at': None}))
     assert client.get('/accounts/profile', headers={'Authorization': 'Bearer test'}).status_code == 401
+
+
+def test_owned_trade_order_cancellation_and_dispute(monkeypatch):
+    from uuid import uuid4
+    from api.routes.accounts import current_user
+    from api.repository import get_repository
+    monkeypatch.setenv('ENABLE_TEST_TRADING', 'true')
+    buyer, other, seller, other_seller = uuid4(), uuid4(), uuid4(), uuid4()
+    repo = get_repository()
+    for uid, role in [(buyer, 'buyer'), (other, 'buyer'), (seller, 'seller'), (other_seller, 'seller')]:
+        repo.create_account_profile(uid, role)
+    current = [seller]
+    app.dependency_overrides[current_user] = lambda: current[0]
+    try:
+        listing = client.post('/test-trading/listings', json={'crop': 'Yam', 'state': 'Edo', 'quantity_kg': '10', 'price_ngn': '100'})
+        assert listing.status_code == 201, listing.text
+        listing_id = listing.json()['id']
+        current[0] = other_seller
+        assert client.get('/test-trading/listings/mine').json() == []
+        current[0] = buyer
+        assert client.get('/test-trading/listings/mine').status_code == 403
+        assert set(client.get('/test-trading/listings').json()[0]) == {'id', 'crop', 'state', 'quantity_kg', 'price_ngn', 'created_at'}
+        request_id = str(uuid4())
+        payload = {'listing_id': listing_id, 'quantity_kg': '6', 'request_id': request_id}
+        first = client.post('/test-trading/orders', json=payload)
+        assert first.status_code == 200, first.text
+        order_id = first.json()['id']
+        assert client.post('/test-trading/orders', json=payload).json()['id'] == order_id
+        assert client.post('/test-trading/orders', json={**payload, 'quantity_kg': '5'}).status_code == 409
+        assert client.post('/test-trading/orders', json={**payload, 'request_id': str(uuid4())}).status_code == 409
+        current[0] = other
+        assert client.get('/test-trading/orders').json() == []
+        assert client.post(f'/test-trading/orders/{order_id}/cancel').status_code == 404
+        assert client.post(f'/test-trading/orders/{order_id}/dispute', json={'reason': 'Test'}).status_code == 404
+        current[0] = seller
+        assert len(client.get('/test-trading/orders').json()) == 1
+        assert client.post(f'/test-trading/orders/{order_id}/dispute', json={'reason': 'Test'}).status_code == 201
+        assert client.get(f'/test-trading/orders/{order_id}/dispute').json()['reason'] == 'Test'
+        current[0] = other
+        assert client.get(f'/test-trading/orders/{order_id}/dispute').status_code == 404
+        current[0] = buyer
+        assert client.post(f'/test-trading/orders/{order_id}/cancel').status_code == 409
+        assert client.post(f'/test-trading/orders/{order_id}/dispute', json={'reason': 'Again'}).status_code == 409
+        second = client.post('/test-trading/orders', json={'listing_id': listing_id, 'quantity_kg': '4', 'request_id': str(uuid4())}).json()
+        assert client.post(f"/test-trading/orders/{second['id']}/cancel").json()['status'] == 'cancelled'
+        assert client.post(f"/test-trading/orders/{second['id']}/cancel").json()['status'] == 'cancelled'
+        assert float(client.get('/test-trading/listings').json()[0]['quantity_kg']) == 4.0
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_trade_concurrent_stock_reservation_and_same_request_id(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from uuid import uuid4
+    from decimal import Decimal
+    from api.repository import get_repository, ValidationError_
+    from api.trading import trade_store
+    repo = get_repository()
+    store = trade_store(repo)
+    seller, buyer1, buyer2 = uuid4(), uuid4(), uuid4()
+    listing = store.create_listing(seller, {'crop': 'Yam', 'state': 'Edo', 'quantity_kg': Decimal('10'), 'price_ngn': Decimal('10')})
+    request = uuid4()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(lambda _: store.place_order(buyer1, listing['id'], Decimal('5'), request), range(2)))
+    assert responses[0]['id'] == responses[1]['id']
+    def attempt(buyer):
+        try:
+            return store.place_order(buyer, listing['id'], Decimal('5'), uuid4())
+        except ValidationError_:
+            return None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(attempt, (buyer1, buyer2)))
+    assert sum(x is not None for x in responses) == 1
