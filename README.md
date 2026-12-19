@@ -32,11 +32,14 @@ Open `/` for the marketplace home, `/account` for buyer/seller test sign-in, `/o
 python -m pytest
 python scripts/pre_submit_audit.py
 python scripts/check_openapi.py
+# DOM and offline-worker tests (Node.js 20+):
+npm ci
+npm test
 # after API model/route changes:
 python scripts/export_openapi.py
 ```
 
-The regular local suite uses an in-memory repository; the PostgreSQL CI job runs a separate integration test against a disposable database. Neither substitutes for deployment and security testing. `docs/openapi.json` describes the API. Money fields serialize as decimal strings to avoid precision loss. The SQL RLS example targets Supabase roles and must be reviewed for your deployment; direct PostgreSQL server credentials may bypass RLS.
+The DOM tests simulate the API and are not a substitute for a real browser or hosted end-to-end test. The regular local suite uses an in-memory repository; the PostgreSQL CI job runs a separate integration test against a disposable database. Neither substitutes for deployment and security testing. `docs/openapi.json` describes the API. Money fields serialize as decimal strings to avoid precision loss. The SQL RLS example targets Supabase roles and must be reviewed for your deployment; direct PostgreSQL server credentials may bypass RLS.
 
 ## Moisture alerts and manual inspection
 

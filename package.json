@@ -1,0 +1,6 @@
+{
+  "name": "agriledger-browser-tests",
+  "private": true,
+  "scripts": {"test": "node tests/account_browser_check.cjs && node tests/offline_worker_check.cjs"},
+  "devDependencies": {"jsdom": "26.1.0"}
+}
