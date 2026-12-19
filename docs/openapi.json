@@ -1668,6 +1668,75 @@
         }
       }
     },
+    "/test-trading/listings/{listing_id}": {
+      "patch": {
+        "tags": [
+          "test trading"
+        ],
+        "summary": "Update Listing",
+        "operationId": "update_listing_test_trading_listings__listing_id__patch",
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Listing Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListingUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedListing"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/test-trading/orders": {
       "post": {
         "tags": [
@@ -2599,6 +2668,66 @@
           "status"
         ],
         "title": "ListingStatusUpdate"
+      },
+      "ListingUpdate": {
+        "properties": {
+          "expected_quantity_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Expected Quantity Kg"
+          },
+          "expected_price_ngn": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Expected Price Ngn"
+          },
+          "quantity_kg": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity Kg"
+          },
+          "price_ngn": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Price Ngn"
+          }
+        },
+        "type": "object",
+        "required": [
+          "expected_quantity_kg",
+          "expected_price_ngn",
+          "quantity_kg",
+          "price_ngn"
+        ],
+        "title": "ListingUpdate"
       },
       "LoginResponse": {
         "properties": {

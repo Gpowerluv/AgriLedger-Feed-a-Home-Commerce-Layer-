@@ -118,3 +118,54 @@ def test_postgres_trade_concurrency_and_cancellation():
     assert store.cancel(order['buyer_id'], order['id'])['status'] == 'cancelled'
     assert store.cancel(order['buyer_id'], order['id'])['status'] == 'cancelled'
     assert store.my_listings(seller)[0]['quantity_kg'] == Decimal('10')
+
+
+def test_postgres_cancel_dispute_race_preserves_stock():
+    import psycopg
+    from decimal import Decimal
+    from uuid import uuid4
+    from api.trading import trade_store
+    with psycopg.connect(URL) as conn:
+        conn.execute(Path('data/accounts_migration.sql').read_text())
+        conn.execute(Path('data/trading_migration.sql').read_text())
+    repo = PostgresRepository(URL)
+    seller, buyer = uuid4(), uuid4()
+    repo.create_account_profile(seller, 'seller')
+    repo.create_account_profile(buyer, 'buyer')
+    store = trade_store(repo)
+    listing = store.create_listing(seller, {'crop':'Race', 'state':'Edo', 'quantity_kg':Decimal('10'), 'price_ngn':Decimal('3')})
+    order = store.place_order(buyer, listing['id'], Decimal('4'), uuid4())
+    def attempt(kind):
+        try:
+            return store.cancel(buyer, order['id']) if kind == 'cancel' else store.dispute(seller, order['id'], 'test')
+        except ValidationError_:
+            return None
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        cancelled, disputed = list(pool.map(attempt, ('cancel', 'dispute')))
+    assert (cancelled is None) != (disputed is None)
+    remaining = store.my_listings(seller)[0]['quantity_kg']
+    assert remaining == (Decimal('10') if cancelled else Decimal('6'))
+
+
+def test_postgres_listing_edit_rejects_stale_stock():
+    import psycopg
+    from decimal import Decimal
+    from uuid import uuid4
+    from api.trading import trade_store
+    with psycopg.connect(URL) as conn:
+        conn.execute(Path('data/accounts_migration.sql').read_text())
+        conn.execute(Path('data/trading_migration.sql').read_text())
+    repo = PostgresRepository(URL)
+    seller, buyer = uuid4(), uuid4()
+    repo.create_account_profile(seller, 'seller')
+    repo.create_account_profile(buyer, 'buyer')
+    store = trade_store(repo)
+    listing = store.create_listing(seller, {'crop':'Edit', 'state':'Edo', 'quantity_kg':Decimal('10'), 'price_ngn':Decimal('3')})
+    order = store.place_order(buyer, listing['id'], Decimal('4'), uuid4())
+    with pytest.raises(ValidationError_):
+        store.update_listing(seller, listing['id'], Decimal('0'), Decimal('4'), Decimal('10'), Decimal('3'))
+    result = store.update_listing(seller, listing['id'], Decimal('0'), Decimal('4'), Decimal('6'), Decimal('3'))
+    assert result['quantity_kg'] == Decimal('0')
+    store.cancel(buyer, order['id'])
+    assert store.my_listings(seller)[0]['quantity_kg'] == Decimal('4')
+    assert store.my_orders(buyer)[0]['total_ngn'] == Decimal('12')

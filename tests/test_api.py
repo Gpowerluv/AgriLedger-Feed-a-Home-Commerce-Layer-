@@ -559,3 +559,91 @@ def test_offline_worker_only_caches_public_guide():
     if not shutil.which('node'):
         pytest.skip('Node is required for service-worker isolation test')
     subprocess.run(['node', 'tests/offline_worker_check.cjs'], check=True, timeout=15)
+
+
+def test_trade_lists_show_most_recent_first_and_limit_to_100(monkeypatch):
+    from uuid import uuid4
+    from decimal import Decimal
+    from api.repository import get_repository
+    from api.trading import trade_store
+    store = trade_store(get_repository())
+    seller, buyer = uuid4(), uuid4()
+    ids = []
+    for i in range(101):
+        listing = store.create_listing(seller, {'crop': str(i), 'state': 'Edo', 'quantity_kg': Decimal('2'), 'price_ngn': Decimal('1')})
+        ids.append(listing['id'])
+        store.place_order(buyer, listing['id'], Decimal('1'), uuid4())
+    assert len(store.my_listings(seller)) == len(store.browse()) == len(store.my_orders(buyer)) == 100
+    assert store.my_listings(seller)[0]['id'] == ids[-1]
+    assert store.browse()[0]['id'] == ids[-1]
+    assert store.my_orders(buyer)[0]['listing_id'] == ids[-1]
+    assert all(item['id'] != ids[0] for item in store.browse())
+
+
+def test_bearer_auth_and_role_enforced_for_test_trading(monkeypatch):
+    import httpx
+    from uuid import uuid4
+    from api.routes import accounts
+    from api.repository import get_repository
+    seller, buyer, stranger = uuid4(), uuid4(), uuid4()
+    users = {'seller': seller, 'buyer': buyer, 'stranger': stranger}
+    for key, value in {'ENABLE_ACCOUNTS': 'true', 'ENABLE_TEST_TRADING': 'true', 'SUPABASE_URL': 'https://test.supabase.co', 'SUPABASE_PUBLISHABLE_KEY': 'test'}.items():
+        monkeypatch.setenv(key, value)
+    def provider(method, path, *, token=None, body=None):
+        if token not in users:
+            return httpx.Response(401)
+        return httpx.Response(200, json={'id': str(users[token]), 'email_confirmed_at': '2026-01-01T00:00:00Z'})
+    monkeypatch.setattr(accounts, 'provider_request', provider)
+    repo = get_repository()
+    repo.create_account_profile(seller, 'seller')
+    repo.create_account_profile(buyer, 'buyer')
+    repo.create_account_profile(stranger, 'buyer')
+    headers = lambda who: {'Authorization': f'Bearer {who}'}
+    data = {'crop':'Yam', 'state':'Edo', 'quantity_kg':'4', 'price_ngn':'100'}
+    assert client.post('/test-trading/listings', json=data).status_code == 401
+    assert client.post('/test-trading/listings', headers=headers('invalid'), json=data).status_code == 401
+    assert client.post('/test-trading/listings', headers=headers('buyer'), json=data).status_code == 403
+    listing = client.post('/test-trading/listings', headers=headers('seller'), json=data).json()
+    order = client.post('/test-trading/orders', headers=headers('buyer'), json={'listing_id': listing['id'], 'quantity_kg': '2', 'request_id': str(uuid4())}).json()
+    assert client.get('/test-trading/orders', headers=headers('stranger')).json() == []
+    assert client.post(f"/test-trading/orders/{order['id']}/cancel", headers=headers('stranger')).status_code == 404
+    assert client.post(f"/test-trading/orders/{order['id']}/dispute", headers=headers('stranger'), json={'reason':'test'}).status_code == 404
+    assert len(client.get('/test-trading/orders', headers=headers('seller')).json()) == 1
+    assert client.post(f"/test-trading/orders/{order['id']}/cancel", headers=headers('buyer')).json()['status'] == 'cancelled'
+
+
+def test_seller_updates_available_stock_and_price_without_altering_orders(monkeypatch):
+    from decimal import Decimal
+    from uuid import uuid4
+    from api.routes.accounts import current_user
+    from api.repository import get_repository
+    monkeypatch.setenv('ENABLE_TEST_TRADING', 'true')
+    seller, other, buyer = uuid4(), uuid4(), uuid4()
+    repo = get_repository()
+    for uid, role in [(seller, 'seller'), (other, 'seller'), (buyer, 'buyer')]:
+        repo.create_account_profile(uid, role)
+    current = [seller]
+    app.dependency_overrides[current_user] = lambda: current[0]
+    try:
+        listing = client.post('/test-trading/listings', json={'crop':'Yam', 'state':'Edo', 'quantity_kg':'10', 'price_ngn':'100'}).json()
+        path = '/test-trading/listings/' + listing['id']
+        current[0] = buyer
+        order = client.post('/test-trading/orders', json={'listing_id':listing['id'], 'quantity_kg':'4', 'request_id':str(uuid4())}).json()
+        assert client.patch(path, json={'quantity_kg':'0', 'price_ngn':'200', 'expected_quantity_kg':'6', 'expected_price_ngn':'100'}).status_code == 403
+        current[0] = other
+        assert client.patch(path, json={'quantity_kg':'0', 'price_ngn':'200', 'expected_quantity_kg':'6', 'expected_price_ngn':'100'}).status_code == 404
+        current[0] = seller
+        for quantity, price in [('-1','200'), ('1','0'), ('NaN','200')]:
+            assert client.patch(path, json={'quantity_kg':quantity, 'price_ngn':price, 'expected_quantity_kg':'6', 'expected_price_ngn':'100'}).status_code == 422
+        assert client.patch(path, json={'quantity_kg':'0', 'price_ngn':'200', 'expected_quantity_kg':'10', 'expected_price_ngn':'100'}).status_code == 409
+        response = client.patch(path, json={'quantity_kg':'0', 'price_ngn':'200', 'expected_quantity_kg':'6', 'expected_price_ngn':'100'})
+        assert response.status_code == 200
+        current[0] = buyer
+        assert client.get('/test-trading/listings').json() == []
+        assert Decimal(client.get('/test-trading/orders').json()[0]['total_ngn']) == Decimal('400')
+        assert client.post('/test-trading/orders/'+order['id']+'/cancel').status_code == 200
+        result = client.get('/test-trading/listings').json()[0]
+        assert Decimal(result['quantity_kg']) == Decimal('4')
+        assert Decimal(result['price_ngn']) == Decimal('200')
+    finally:
+        app.dependency_overrides.clear()

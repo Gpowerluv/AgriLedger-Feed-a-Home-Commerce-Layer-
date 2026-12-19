@@ -38,6 +38,13 @@ class ListingInput(BaseModel):
     price_ngn: Quantity
 
 
+class ListingUpdate(BaseModel):
+    expected_quantity_kg: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+    expected_price_ngn: Quantity
+    quantity_kg: Annotated[Decimal, Field(ge=0, max_digits=12, decimal_places=2)]
+    price_ngn: Quantity
+
+
 class BrowseListing(ListingInput):
     id: UUID
     quantity_kg: Decimal = Field(ge=0, max_digits=12, decimal_places=2)
@@ -91,6 +98,11 @@ def create_listing(data: ListingInput, user: UUID = Depends(role_user('seller'))
 @router.get('/listings/mine', response_model=list[OwnedListing], dependencies=[Depends(enabled)])
 def my_listings(user: UUID = Depends(role_user('seller'))):
     return trade_store(get_repository()).my_listings(user)
+
+
+@router.patch('/listings/{listing_id}', response_model=OwnedListing, dependencies=[Depends(enabled)])
+def update_listing(listing_id: UUID, data: ListingUpdate, user: UUID = Depends(role_user('seller'))):
+    return map_errors(lambda: trade_store(get_repository()).update_listing(user, listing_id, data.quantity_kg, data.price_ngn, data.expected_quantity_kg, data.expected_price_ngn))
 
 
 @router.get('/listings', response_model=list[BrowseListing], dependencies=[Depends(enabled)])

@@ -28,20 +28,44 @@ class Trading:
                         (str(item['id']), str(seller), data['crop'], data['state'], data['quantity_kg'], data['price_ngn']))
             return cur.fetchone()
 
+    def update_listing(self, seller, listing_id, available_quantity, price, expected_quantity, expected_price):
+        # Quantity means available stock only; existing orders retain their totals.
+        # Locking the same listing row as order/cancellation serializes stock changes.
+        if self.repo.name == 'memory':
+            with self.repo._lock:
+                item = self.repo._trades['listings'].get(listing_id)
+                if not item or item['seller_id'] != seller:
+                    raise NotFoundError('Listing not found')
+                if item['quantity_kg'] != expected_quantity or item['price_ngn'] != expected_price:
+                    raise ValidationError_('Listing changed; refresh before editing')
+                item['quantity_kg'] = available_quantity
+                item['price_ngn'] = price
+                return dict(item)
+        with self.repo._conn() as conn, conn.cursor() as cur:
+            cur.execute('select * from trade_listings where id=%s and seller_id=%s for update', (str(listing_id), str(seller)))
+            item = cur.fetchone()
+            if not item:
+                raise NotFoundError('Listing not found')
+            if item['quantity_kg'] != expected_quantity or item['price_ngn'] != expected_price:
+                raise ValidationError_('Listing changed; refresh before editing')
+            cur.execute('update trade_listings set quantity_kg=%s, price_ngn=%s where id=%s returning *',
+                        (available_quantity, price, str(listing_id)))
+            return cur.fetchone()
+
     def my_listings(self, seller):
         if self.repo.name == 'memory':
             with self.repo._lock:
-                return [dict(i) for i in self.repo._trades['listings'].values() if i['seller_id'] == seller][:100]
+                return [dict(i) for i in reversed(list(self.repo._trades['listings'].values())) if i['seller_id'] == seller][:100]
         with self.repo._conn() as conn, conn.cursor() as cur:
-            cur.execute('select * from trade_listings where seller_id=%s order by created_at, id limit 100', (str(seller),))
+            cur.execute('select * from trade_listings where seller_id=%s order by created_at desc, id desc limit 100', (str(seller),))
             return cur.fetchall()
 
     def browse(self):
         if self.repo.name == 'memory':
             with self.repo._lock:
-                return [{k: v for k, v in i.items() if k != 'seller_id'} for i in self.repo._trades['listings'].values() if i['quantity_kg'] > 0][:100]
+                return [{k: v for k, v in i.items() if k != 'seller_id'} for i in reversed(list(self.repo._trades['listings'].values())) if i['quantity_kg'] > 0][:100]
         with self.repo._conn() as conn, conn.cursor() as cur:
-            cur.execute('select id, crop, state, quantity_kg, price_ngn, created_at from trade_listings where quantity_kg > 0 order by created_at, id limit 100')
+            cur.execute('select id, crop, state, quantity_kg, price_ngn, created_at from trade_listings where quantity_kg > 0 order by created_at desc, id desc limit 100')
             return cur.fetchall()
 
     def place_order(self, buyer, listing_id, quantity, request_id):
@@ -91,9 +115,9 @@ class Trading:
     def my_orders(self, user):
         if self.repo.name == 'memory':
             with self.repo._lock:
-                return [dict(o) for o in self.repo._trades['orders'].values() if user in (o['buyer_id'], o['seller_id'])][:100]
+                return [dict(o) for o in reversed(list(self.repo._trades['orders'].values())) if user in (o['buyer_id'], o['seller_id'])][:100]
         with self.repo._conn() as conn, conn.cursor() as cur:
-            cur.execute('select * from trade_orders where buyer_id=%s or seller_id=%s order by created_at, id limit 100', (str(user), str(user)))
+            cur.execute('select * from trade_orders where buyer_id=%s or seller_id=%s order by created_at desc, id desc limit 100', (str(user), str(user)))
             return cur.fetchall()
 
     def cancel(self, buyer, order_id):

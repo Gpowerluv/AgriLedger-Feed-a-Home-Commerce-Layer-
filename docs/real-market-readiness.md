@@ -12,4 +12,4 @@ This is a delivery plan, not a claim that the system can accept customers or fun
 
 ## Current limitations
 
-No user accounts, public marketplace, payment gateway, custody, settlement ledger, bank account verification, delivery or dispute workflow exists. The manual order statuses do not prove or move money. The shared API key gives broad access; existing RLS examples do not protect server connections that bypass RLS. Do not expose real customer information or accept payments until all relevant gates are completed and independently reviewed.
+Feature-gated test accounts, public listings and test order/dispute creation exist, but are not independently security-reviewed. There is no real payment gateway, custody, settlement ledger, bank account verification, delivery confirmation or dispute resolution. The manual order statuses do not prove or move money. The shared API key gives broad access; existing RLS examples do not protect server connections that bypass RLS. Do not expose real customer information or accept payments until all relevant gates are completed and independently reviewed.
