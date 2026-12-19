@@ -13,7 +13,11 @@ from pydantic import BaseModel
 router = APIRouter()
 PROVIDER_URL = 'https://api.open-meteo.com/v1/forecast'
 # Fixed approximate city centre only: no device geolocation or farm addresses sent.
-LOCATIONS = {'benin-city': {'name': 'Benin City area, Edo', 'latitude': 6.34, 'longitude': 5.63}}
+LOCATIONS = {
+    'benin-city': {'name': 'Benin City area, Edo', 'latitude': 6.34, 'longitude': 5.63},
+    'auchi': {'name': 'Auchi area, Edo', 'latitude': 7.07, 'longitude': 6.26},
+    'akure': {'name': 'Akure area, Ondo', 'latitude': 7.25, 'longitude': 5.19},
+}
 TTL_SECONDS = 600
 _cache: dict[str, tuple[float, dict]] = {}
 _lock = threading.Lock()
@@ -81,7 +85,7 @@ def validate_forecast(data: object, requested: dict, today: date) -> list[dict]:
 
 
 @router.get('/forecast', response_model=Forecast, dependencies=[Depends(enabled)])
-def forecast(location: Literal['benin-city'] = Query(default='benin-city')):
+def forecast(location: Literal['benin-city', 'auchi', 'akure'] = Query(default='benin-city')):
     # Serialize requests for the small demo cache to avoid repeated upstream calls.
     with _lock:
         now = datetime.now(timezone.utc)

@@ -14,8 +14,9 @@ const context = {
     clients: {claim: async () => {}},
   },
   caches: {
+    delete: async name => { assert.equal(name, 'agriledger-farmer-guide-v1'); return true; },
     open: async name => {
-      assert.equal(name, 'agriledger-farmer-guide-v1');
+      assert.equal(name, 'agriledger-farmer-guide-v2');
       return {put: async (key, value) => items.set(key, value), match: async key => items.get(key)};
     },
   },
@@ -30,6 +31,9 @@ vm.runInNewContext(fs.readFileSync('web/farmer-guide-sw.js', 'utf8'), context);
   listeners.install({waitUntil: promise => { install = promise; }});
   await install;
   assert.deepEqual([...items.keys()], ['/farmer-guide']);
+  let activation;
+  listeners.activate({waitUntil: promise => { activation = promise; }});
+  await activation;
   offline = true;
   let response;
   listeners.fetch({request: {method: 'GET', mode: 'navigate', url: 'https://example.test/farmer-guide'}, respondWith: p => {response = p;}});

@@ -93,3 +93,60 @@ def test_provider_failure_or_invalid_data_never_returns_fake_weather(monkeypatch
     monkeypatch.setattr(weather.httpx, 'get', lambda url, **kwargs: httpx.Response(200, json=invalid, request=httpx.Request('GET', url)))
     assert client.get('/test-weather/forecast').status_code == 503
     assert not weather._cache
+
+
+@pytest.mark.parametrize('location', ['benin-city', 'auchi', 'akure'])
+def test_selected_area_sends_only_fixed_rounded_coordinates_and_caches_separately(monkeypatch, location):
+    monkeypatch.setenv('ENABLE_TEST_WEATHER', 'true')
+    calls = []
+    def fake_get(url, **kwargs):
+        coords = kwargs['params']
+        calls.append((coords['latitude'], coords['longitude']))
+        data = valid_payload()
+        data['latitude'] = coords['latitude']
+        data['longitude'] = coords['longitude']
+        return httpx.Response(200, json=data, request=httpx.Request('GET', url))
+    monkeypatch.setattr(weather.httpx, 'get', fake_get)
+    place = weather.LOCATIONS[location]
+    res = client.get(f'/test-weather/forecast?location={location}')
+    assert res.status_code == 200
+    assert res.json()['location'] == place['name']
+    assert calls == [(place['latitude'], place['longitude'])]
+    assert client.get(f'/test-weather/forecast?location={location}').status_code == 200
+    assert len(calls) == 1
+
+
+def test_forecast_cache_isolation_between_areas(monkeypatch):
+    monkeypatch.setenv('ENABLE_TEST_WEATHER', 'true')
+    calls = []
+    def fake_get(url, **kwargs):
+        coords = kwargs['params']
+        calls.append(coords.copy())
+        data = valid_payload()
+        data['latitude'], data['longitude'] = coords['latitude'], coords['longitude']
+        return httpx.Response(200, json=data, request=httpx.Request('GET', url))
+    monkeypatch.setattr(weather.httpx, 'get', fake_get)
+    assert 'Benin City' in client.get('/test-weather/forecast?location=benin-city').json()['location']
+    assert 'Auchi' in client.get('/test-weather/forecast?location=auchi').json()['location']
+    assert 'Akure' in client.get('/test-weather/forecast?location=akure').json()['location']
+    assert len(calls) == 3
+    assert len(weather._cache) == 3
+
+
+def test_old_forecast_is_not_served_from_cache(monkeypatch):
+    import time
+    monkeypatch.setenv('ENABLE_TEST_WEATHER', 'true')
+    weather._cache['benin-city'] = (time.monotonic(), {'days': [{'date': '2000-01-01'}]})
+    monkeypatch.setattr(weather.httpx, 'get', lambda url, **kwargs: httpx.Response(200, json=valid_payload(), request=httpx.Request('GET', url)))
+    result = client.get('/test-weather/forecast')
+    assert result.status_code == 200
+    assert result.json()['days'][0]['date'] != '2000-01-01'
+
+
+def test_weather_guide_has_explicit_selection_and_safety_text():
+    guide = client.get('/farmer-guide').text
+    assert 'id="weather-area"' in guide
+    assert 'value="benin-city"' in guide and 'value="auchi"' in guide and 'value="akure"' in guide
+    assert 'highest hourly chance of precipitation' in guide
+    assert 'not an official warning' in guide
+    assert "window.addEventListener('offline'" in guide

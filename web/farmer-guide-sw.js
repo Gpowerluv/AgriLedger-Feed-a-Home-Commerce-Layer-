@@ -1,6 +1,6 @@
 /* Opt-in offline guide only. Never intercept or cache account, API or order traffic. */
 'use strict';
-const CACHE = 'agriledger-farmer-guide-v1';
+const CACHE = 'agriledger-farmer-guide-v2';
 const GUIDE = '/farmer-guide';
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -13,7 +13,10 @@ self.addEventListener('install', event => {
     await self.skipWaiting();
   })());
 });
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+self.addEventListener('activate', event => event.waitUntil((async () => {
+  await caches.delete('agriledger-farmer-guide-v1');
+  await self.clients.claim();
+})()));
 self.addEventListener('fetch', event => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || event.request.mode !== 'navigate' ||
