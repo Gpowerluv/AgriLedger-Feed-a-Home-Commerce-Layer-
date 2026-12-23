@@ -266,6 +266,8 @@
   .contact .role,.contact .loc{font-size:13px;color:#93AC9A;margin-top:4px}
   .contact .btn{width:100%;margin-top:22px}
   .contact .fineprint{color:#7E9789;margin-top:14px;font-size:11.5px}
+  .email-link{color:var(--lime);text-decoration:underline;text-underline-offset:2px}
+  .email-link[hidden]{display:none}
 
   /* FOOTER */
   .foot{border-top:1px solid var(--line-2);padding:34px 0 44px;margin-top:8px}
@@ -857,8 +859,14 @@
           <div class="loc">Benin City, Edo State, Nigeria</div>
           <a class="btn btn-lime" id="contactBtn" href="#ask">Request the pilot pack →</a>
           <p class="fineprint" style="margin-top:10px">
-            or email <a href="mailto:godspoweradebusoye@gmail.com" style="color:var(--lime);text-decoration:underline;text-underline-offset:2px">godspoweradebusoye@gmail.com</a>
+            or email <a id="contactLink" class="email-link" href="#" hidden></a>
           </p>
+          <noscript>
+            <p class="fineprint">
+              Contact details need JavaScript. Alternatively open an issue on
+              <a href="https://github.com/Gpowerluv/AgriLedger-Feed-a-Home-Commerce-Layer-" style="color:var(--lime)">GitHub</a>.
+            </p>
+          </noscript>
           <p class="fineprint">
             Includes the one-page pilot summary, the non-binding LOI template and the live API reference.
           </p>
@@ -896,7 +904,10 @@
      "Request the pilot pack" button becomes a direct mailto:. While it is
      empty, the button falls back to the project repository.
   ------------------------------------------------------------------ */
-  var CONTACT_EMAIL = "godspoweradebusoye@gmail.com";
+  // Address is stored as char codes and assembled at runtime so it never appears
+  // as a literal in the served HTML — basic defence against address harvesters.
+  var _addr = [103,111,100,115,112,111,119,101,114,97,100,101,98,117,115,111,121,101,64,103,109,97,105,108,46,99,111,109];
+  var CONTACT_EMAIL = _addr.map(function (c) { return String.fromCharCode(c); }).join("");
   var FALLBACK_URL = "https://github.com/Gpowerluv/AgriLedger-Feed-a-Home-Commerce-Layer-";
 
   var MAIL_SUBJECT = "AgriLedger pilot pack — request";
@@ -905,6 +916,13 @@
     "I would like the AgriLedger pilot pack (one-page summary, LOI template and API reference).\n\n" +
     "A little about me / my organisation:\n\n" +
     "\nThanks,\n";
+
+  var contactLink = document.getElementById("contactLink");
+  if (contactLink && CONTACT_EMAIL) {
+    contactLink.href = "mailto:" + CONTACT_EMAIL;
+    contactLink.textContent = CONTACT_EMAIL;
+    contactLink.removeAttribute("hidden");
+  }
 
   var contactBtn = document.getElementById("contactBtn");
   if (contactBtn) {
