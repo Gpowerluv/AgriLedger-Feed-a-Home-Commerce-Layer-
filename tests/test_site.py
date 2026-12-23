@@ -66,6 +66,17 @@ def test_pilot_pack_exists_and_is_linked() -> None:
     assert "./pilot-pack.html" in INDEX.read_text(encoding="utf-8")
 
 
+def test_workspace_populates_itself_on_first_view() -> None:
+    """The demo must not sit at ₦0 / 0 orders until someone presses Run."""
+    html = INDEX.read_text(encoding="utf-8")
+
+    assert "armAutoDemo" in html, "no first-view autoplay"
+    assert "IntersectionObserver" in html
+    # autoplay must be one-shot, so Reset is not fought by a replay
+    assert "autoRan" in html
+    assert "if (!autoRan && !running" in html
+
+
 def test_workspace_can_launch_full_screen() -> None:
     """The demo opens as a real app: launch entry point, exit, and a #app deep link."""
     html = INDEX.read_text(encoding="utf-8")

@@ -1575,6 +1575,7 @@
 
     function runFlow() {
       if (running) return;
+      autoRan = true;
       doReset(true);
       running = true;
       D.run.disabled = true;
@@ -1662,6 +1663,27 @@
       if (D.demo && D.demo.scrollIntoView) D.demo.scrollIntoView({ behavior: "auto", block: "start" });
     }
 
+    /* ---------------- first-look autoplay ---------------- */
+    /* Opening on ₦0 / "no lot" / 0 orders reads as a broken workspace. The demo
+       plays itself once, the first time it is actually on screen, and never again —
+       Reset returns it to empty, and every button still works by hand. */
+    var autoRan = false;
+
+    function armAutoDemo() {
+      if (!APP || !("IntersectionObserver" in window)) return;
+      var io = new IntersectionObserver(function (entries) {
+        for (var i = 0; i < entries.length; i++) {
+          if (!entries[i].isIntersecting) continue;
+          io.disconnect();
+          setTimeout(function () {
+            if (!autoRan && !running && !S.lot && !S.orders.length) runFlow();
+          }, REDUCE ? 0 : 420);
+          return;
+        }
+      }, { threshold: 0.3 });
+      io.observe(APP);
+    }
+
     if (D.launch) D.launch.addEventListener("click", function () { launchApp(true); });
     if (D.exit) D.exit.addEventListener("click", function () { exitApp(true); });
 
@@ -1678,6 +1700,8 @@
     setTimeout(function () {
       if (location.hash === "#app") launchApp(true);
     }, 0);
+
+    armAutoDemo();
 
     /* ---------------- rail navigation ---------------- */
     function setActive(id) {
