@@ -1,14 +1,40 @@
-# AgriLedger MVP
+<h1 align="center">AgriLedger</h1>
 
-Commercial B2B farm-to-buyer trace, cold-chain risk, and escrow-ready order API built for the **13th Lee Kuan Yew Global Business Plan Competition** (Early Bird: January 31, 2027).
+<p align="center"><b>B2B farm-to-buyer trace, cold-chain risk and escrow-ready orders for Edo &amp; Ondo, Nigeria.</b></p>
 
-## Live Pages
-- **Investor overview + interactive demo:** `web/index.html` (published via `.github/workflows/pages.yml`)
-- **Operator console (talks to the live API):** `web/console.html`
-- Locally: `GET /` serves the investor page, `GET /console` serves the console, `GET /docs` serves OpenAPI.
+<h3 align="center">▶&nbsp; <a href="https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/">Open the live platform</a> &nbsp;◀</h3>
+
+<p align="center">
+  <a href="https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/"><img alt="Live site" src="https://img.shields.io/badge/live%20site-open%20the%20platform-1F7A46?style=for-the-badge"></a>
+  <a href="https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/console.html"><img alt="Operator console" src="https://img.shields.io/badge/operator%20console-live-0C2A1E?style=for-the-badge"></a>
+</p>
+
+## Where to go
+
+| What | Link |
+| --- | --- |
+| **Investor overview + interactive demo** | **https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/** |
+| Operator console (talks to a live API) | https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/console.html |
+| Investor page source | [`web/index.html`](web/index.html) |
+| API reference (when running locally) | `http://127.0.0.1:8000/docs` |
+
+The investor page is a single self-contained HTML file — no server, no dependencies,
+no network calls. It runs the real 5% fee, escrow and spoilage-risk logic in the browser.
+
+> **Make it a one-click link on the repo page:** [Settings](https://github.com/Gpowerluv/AgriLedger-Feed-a-Home-Commerce-Layer-/settings)
+> → **Website** → paste `https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/` → Save.
+> GitHub then shows it as a clickable "Website" link in the repo sidebar.
+
+### Run it locally
+
+| Command | Serves |
+| --- | --- |
+| `make run` or `uvicorn api.main:app --reload` | `GET /` investor page · `GET /console` console · `GET /docs` OpenAPI |
+
+Built for the **13th Lee Kuan Yew Global Business Plan Competition** (Early Bird: January 31, 2027).
 
 ## E2B Sandbox
-Run commands in an E2B cloud sandbox: `pip install -r requirements-e2b.txt`, put `E2B_API_KEY` in a gitignored `.env`, then `make e2b`.
+Run commands in an E2B cloud sandbox: `pip install -r requirements-e2b.txt`, put `E2B_API_KEY` in a gitignored `.env`, then `make e2b` — or run the **Actions → e2b** workflow.
 See `docs/e2b-setup.md`.
 
 ## Key Files
