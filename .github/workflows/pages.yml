@@ -1,0 +1,50 @@
+name: pages
+
+# Publishes the static investor site in web/ to GitHub Pages.
+#
+# One-time setup (repo owner, ~20 seconds):
+#   Settings -> Pages -> Build and deployment -> Source: "GitHub Actions"
+# After that, every push to the branches below redeploys automatically.
+
+on:
+  push:
+    branches:
+      - main
+      - "arena/a27ce2d7-agriledger-feed-a-home-commerc"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Tries to switch Pages on. Harmless when it is already enabled; if the
+      # token is not allowed to create the site we continue and let the deploy
+      # step report whether Pages is actually reachable.
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        continue-on-error: true
+        with:
+          enablement: true
+
+      - name: Upload the static investor site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

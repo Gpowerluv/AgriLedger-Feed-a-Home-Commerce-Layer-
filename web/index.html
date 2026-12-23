@@ -1,163 +1,1347 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AgriLedger MVP — Operator Console</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
-      section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-      label { display: block; margin-top: 0.5rem; font-size: 0.9rem; }
-      input, select, button { margin-top: 0.25rem; padding: 0.45rem; width: 100%; box-sizing: border-box; }
-      button { cursor: pointer; font-weight: 600; margin-top: 0.75rem; }
-      pre { background: #111; color: #eee; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
-    </style>
-  </head>
-  <body>
-    <h1>AgriLedger MVP</h1>
-    <p>Farm-to-buyer listings, 5% fee-tracked orders, and cold-chain risk telemetry.</p>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AgriLedger — settlement &amp; cold-chain layer for Nigeria's fresh produce trade</title>
+<meta name="description" content="AgriLedger gives smallholder farm clusters verified listings, 5%-fee escrowed orders, and moisture-based spoilage flags — connecting Edo and Ondo harvests directly to urban grocers and cold hubs." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="AgriLedger — settlement &amp; cold-chain layer for fresh produce" />
+<meta property="og:description" content="Verified harvest lots, 5% escrowed orders, spoilage-risk flags. Pilot-stage B2B infrastructure for Edo &amp; Ondo States, Nigeria." />
+<meta name="theme-color" content="#0C2A1E" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230C2A1E'/><path d='M9 23c0-7 5-11 14-11 0 9-5 14-14 14z' fill='%23C4F16A'/></svg>" />
+<style>
+  :root{
+    --ink:#10231A; --ink-2:#33473C; --forest:#0C2A1E; --leaf:#1F7A46; --leaf-soft:#E8F3EA;
+    --lime:#C4F16A; --cream:#FAF7F0; --card:#FFFFFF; --line:#E4DFD2; --line-2:#EFEBE0;
+    --muted:#6B7B71; --amber:#B4630A; --amber-soft:#FDF3E3; --red:#A32B1E; --red-soft:#FCEDEA;
+    --green-soft:#E9F6EC;
+    --serif: ui-serif, Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --shadow: 0 1px 2px rgba(16,35,26,.04), 0 8px 24px -12px rgba(16,35,26,.14);
+    --shadow-lg: 0 2px 4px rgba(16,35,26,.05), 0 24px 60px -24px rgba(16,35,26,.28);
+    --r: 14px; --wrap: 1120px;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--cream);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4{font-family:var(--serif);font-weight:600;line-height:1.12;letter-spacing:-.015em;margin:0}
+  p{margin:0}
+  ::selection{background:var(--lime);color:var(--forest)}
+  :focus-visible{outline:2px solid var(--leaf);outline-offset:3px;border-radius:6px}
+  .wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 24px}
+  .section{padding:88px 0;border-top:1px solid var(--line-2)}
+  .sec-head{max-width:730px;margin-bottom:44px}
+  .eyebrow{font-family:var(--mono);font-size:11.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--leaf);margin-bottom:14px}
+  .sec-head h2{font-size:clamp(28px,4vw,42px)}
+  .lede{color:var(--ink-2);font-size:17.5px;margin-top:16px;max-width:64ch}
+  .muted{color:var(--muted)}
 
-    <section>
-      <h2>API Base URL</h2>
-      <input id="api-base" value="http://127.0.0.1:8000" />
-    </section>
+  /* NAV */
+  .nav{position:sticky;top:0;z-index:60;background:rgba(250,247,240,.82);backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line-2)}
+  .nav-in{display:flex;align-items:center;gap:28px;height:66px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;letter-spacing:-.01em}
+  .brand svg{display:block}
+  .nav-links{display:flex;gap:24px;margin-left:auto}
+  .nav-links a{text-decoration:none;font-size:14.5px;color:var(--ink-2);font-weight:500;padding:6px 0;border-bottom:1.5px solid transparent;transition:color .18s,border-color .18s}
+  .nav-links a:hover{color:var(--forest);border-bottom-color:var(--leaf)}
 
-    <section>
-      <h2>1. Register Farm</h2>
-      <form id="farm-form">
-        <label>Name <input name="name" value="Oka Cluster Co-op" required /></label>
-        <label>State <input name="location_state" value="Edo" required /></label>
-        <label>Cluster Area <input name="cluster_area" value="Benin City" /></label>
-        <label>Phone <input name="contact_phone" value="+2348000000001" required /></label>
-        <button type="submit">Create Farm</button>
-      </form>
-    </section>
+  /* BUTTONS */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-family:var(--sans);font-size:15px;font-weight:600;line-height:1;padding:13px 20px;border-radius:11px;border:1px solid transparent;text-decoration:none;cursor:pointer;transition:transform .15s,box-shadow .2s,background .2s,border-color .2s;white-space:nowrap}
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--forest);color:#F4FBEA;box-shadow:0 10px 24px -12px rgba(12,42,30,.7)}
+  .btn-primary:hover{background:#0A2320}
+  .btn-lime{background:var(--lime);color:#0C2A1E;box-shadow:0 10px 26px -14px rgba(196,241,106,.9)}
+  .btn-lime:hover{background:#CFF77E}
+  .btn-ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{background:#fff;border-color:#CFC8B6}
+  .btn-dark-ghost{background:rgba(255,255,255,.05);color:#EAF3E6;border-color:rgba(255,255,255,.22)}
+  .btn-dark-ghost:hover{background:rgba(255,255,255,.11)}
+  .btn-sm{padding:9px 14px;font-size:13.5px;border-radius:9px}
+  .btn[disabled]{opacity:.42;cursor:not-allowed;transform:none;box-shadow:none}
 
-    <section>
-      <h2>2. Publish Produce Listing</h2>
-      <form id="listing-form">
-        <label>Farm UUID <input name="farm_id" id="listing-farm-id" required /></label>
-        <label>Crop Type <input name="crop_type" value="Cassava" required /></label>
-        <label>Quantity (kg) <input name="quantity_kg" type="number" step="0.1" value="500" required /></label>
-        <label>Unit Price (NGN/kg) <input name="unit_price_ngn" type="number" step="0.1" value="350" required /></label>
-        <label>Moisture (%) <input name="moisture_pct" type="number" step="0.1" value="13.0" /></label>
-        <button type="submit">Publish Listing</button>
-      </form>
-    </section>
+  /* HERO */
+  .hero{background:radial-gradient(900px 460px at 82% -8%,rgba(196,241,106,.20),transparent 62%),radial-gradient(760px 420px at 8% 4%,rgba(31,122,70,.42),transparent 66%),linear-gradient(168deg,#0C2A1E 0%,#0A241A 52%,#081C15 100%);color:#EAF3E6;position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(circle at 60% 30%,#000 10%,transparent 74%);-webkit-mask-image:radial-gradient(circle at 60% 30%,#000 10%,transparent 74%)}
+  .hero-in{position:relative;z-index:1;padding:76px 0 64px}
+  .pill{display:inline-flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;color:#CDE8D2;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);padding:7px 13px;border-radius:999px;margin-bottom:26px}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 0 3px rgba(196,241,106,.2)}
+  .hero h1{font-size:clamp(34px,5.6vw,62px);letter-spacing:-.028em;color:#F6FBF2;max-width:19ch}
+  .hero h1 em{font-style:italic;color:var(--lime)}
+  .hero-sub{margin-top:22px;font-size:clamp(16px,1.9vw,19px);color:#C3D6C7;max-width:60ch}
+  .hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:34px}
+  .hero-note{margin-top:16px;font-size:13px;color:#8FA795}
+  .statstrip{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid rgba(255,255,255,.13)}
+  .stat{padding:26px 24px 30px;border-right:1px solid rgba(255,255,255,.09)}
+  .stat:last-child{border-right:0}
+  .stat b{display:block;font-family:var(--serif);font-size:30px;color:#F2FAEA;letter-spacing:-.02em;line-height:1.15}
+  .stat span{display:block;margin-top:7px;font-size:12.5px;color:#93AC9A;line-height:1.45}
 
-    <section>
-      <h2>3. Create Order</h2>
-      <form id="order-form">
-        <label>Listing UUID <input name="listing_id" id="order-listing-id" required /></label>
-        <label>Buyer Name <input name="buyer_name" value="Benin Cold Hub" required /></label>
-        <label>Buyer Type
-          <select name="buyer_type">
-            <option value="cold_hub">cold_hub</option>
-            <option value="grocer">grocer</option>
-            <option value="institution">institution</option>
-          </select>
-        </label>
-        <label>Quantity (kg) <input name="quantity_kg" type="number" step="0.1" value="200" required /></label>
-        <button type="submit">Place Order</button>
-      </form>
-    </section>
+  /* CARDS */
+  .grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:var(--shadow)}
+  .card h3{font-size:19px;margin-bottom:9px;letter-spacing:-.01em}
+  .card p{color:var(--ink-2);font-size:15px}
+  .num{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--leaf);letter-spacing:.08em;display:block;margin-bottom:12px}
 
-    <section>
-      <h2>4. Post Telemetry</h2>
-      <form id="telemetry-form">
-        <label>Listing UUID <input name="listing_id" id="telemetry-listing-id" required /></label>
-        <label>Moisture (%) <input name="moisture_pct" type="number" step="0.1" value="21.5" required /></label>
-        <label>Ambient Temp (C) <input name="ambient_temp_c" type="number" step="0.1" value="32.0" /></label>
-        <button type="submit">Record Telemetry</button>
-      </form>
-    </section>
+  /* STEPS */
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:#fff}
+  .step{padding:26px 24px;border-right:1px solid var(--line-2)}
+  .step:last-child{border-right:0}
+  .step .n{width:26px;height:26px;border-radius:7px;background:var(--leaf-soft);color:var(--leaf);display:grid;place-items:center;font-family:var(--mono);font-size:12.5px;font-weight:700;margin-bottom:14px}
+  .step h4{font-size:16.5px;margin-bottom:7px}
+  .step p{font-size:14px;color:var(--ink-2)}
 
-    <section>
-      <h2>Live Output</h2>
-      <button id="refresh-btn" type="button">Refresh All</button>
-      <pre id="output">Click Refresh All after starting uvicorn api.main:app --reload</pre>
-    </section>
+  /* DEMO */
+  .demo-shell{background:linear-gradient(180deg,#FFFFFF,#FCFBF7);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
+  .demo-bar{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line-2);background:#FAF9F5}
+  .tl{display:flex;gap:6px}
+  .tl i{width:9px;height:9px;border-radius:50%;background:#D9D4C6;display:block}
+  .demo-bar .title{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
+  .demo-bar .spacer{margin-left:auto}
+  .demo-grid{display:grid;grid-template-columns:400px 1fr}
+  .demo-panel{padding:24px;border-right:1px solid var(--line-2)}
+  .demo-panel h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;font-weight:600}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
+  .field select,.field input[type=number]{width:100%;padding:10px 12px;font-family:var(--sans);font-size:14.5px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;appearance:none}
+  .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%236B7B71' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--leaf);box-shadow:0 0 0 3px rgba(31,122,70,.13)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .slider-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .slider-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink)}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:99px;background:#EDE8DA;outline:none;margin:6px 0 2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--forest);border:3px solid #fff;box-shadow:0 1px 5px rgba(12,42,30,.4);cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--forest);border:3px solid #fff;box-shadow:0 1px 5px rgba(12,42,30,.4);cursor:pointer}
+  .divider{height:1px;background:var(--line-2);margin:20px 0}
+  .actions{display:grid;gap:9px}
+  .stepbtn{display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .18s,border-color .18s,opacity .18s}
+  .stepbtn:hover:not([disabled]){background:#FCFBF6;border-color:#CFC8B6}
+  .stepbtn .idx{width:20px;height:20px;border-radius:6px;background:var(--leaf-soft);color:var(--leaf);font-family:var(--mono);font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+  .stepbtn.done .idx{background:var(--leaf);color:#fff}
+  .stepbtn.done{color:var(--muted);background:#FBFAF6}
+  .demo-out{padding:24px;background:#fff;min-width:0}
+  .tiles{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:20px}
+  .tile{padding:14px 15px;border-right:1px solid var(--line-2)}
+  .tile:last-child{border-right:0}
+  .tile span{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+  .tile b{display:block;margin-top:6px;font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .tile b.pos{color:var(--leaf)}
+  .ledger-wrap{border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .ledger-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:#FAF9F5;border-bottom:1px solid var(--line-2)}
+  .ledger-head span{font-size:12px;font-weight:600;color:var(--ink-2)}
+  .ledger{width:100%;border-collapse:collapse;font-size:13px}
+  .ledger th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:9px 14px;border-bottom:1px solid var(--line-2);background:#fff}
+  .ledger td{padding:11px 14px;border-bottom:1px solid var(--line-2);font-variant-numeric:tabular-nums}
+  .ledger tr:last-child td{border-bottom:0}
+  .ledger .empty td{color:var(--muted);font-style:italic;padding:22px 14px;text-align:center}
+  .badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:99px;letter-spacing:.03em;text-transform:uppercase}
+  .badge.pending{background:var(--amber-soft);color:var(--amber)}
+  .badge.funded{background:#EAF1FD;color:#1D4FA8}
+  .badge.released{background:var(--green-soft);color:var(--leaf)}
+  .badge.high{background:var(--red-soft);color:var(--red)}
+  .badge.moderate{background:var(--amber-soft);color:var(--amber)}
+  .badge.low{background:var(--green-soft);color:var(--leaf)}
+  .log{margin-top:16px;background:#0C2A1E;border-radius:11px;padding:13px 15px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:#A9C6B0;max-height:130px;overflow-y:auto}
+  .log div{display:flex;gap:9px}
+  .log .t{color:#5F8370;flex:none}
+  .log .m{color:#DDEBD8}
+  .log .m.warn{color:#F0C07A}
+  .log .m.bad{color:#F09A8C}
+  .log .m.good{color:#B7E88B}
 
-    <script>
-      const apiBase = () => document.getElementById("api-base").value.replace(/\/$/, "");
-      const out = document.getElementById("output");
 
-      async function refresh() {
-        const base = apiBase();
-        const [farms, listings, orders, summary] = await Promise.all([
-          fetch(`${base}/farms/`).then(r => r.json()),
-          fetch(`${base}/listings/`).then(r => r.json()),
-          fetch(`${base}/orders/`).then(r => r.json()),
-          fetch(`${base}/analytics/summary`).then(r => r.json()),
-        ]);
-        out.textContent = JSON.stringify({ summary, farms, listings, orders }, null, 2);
+  /* ---------- DEMO · INFOGRAPHIC DASHBOARD ---------- */
+  .demo-bar{flex-wrap:wrap;row-gap:8px}
+  .demo-chip{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--leaf);background:var(--green-soft);border:1px solid #CFE6D4;padding:4px 9px;border-radius:99px;margin-left:8px;white-space:nowrap}
+  .demo-bar .btn-sm{padding:8px 12px}
+
+  .pipe{display:flex;align-items:flex-start;margin:0 0 20px;padding:2px 0 0}
+  .pnode{display:flex;flex-direction:column;align-items:center;gap:7px;flex:0 0 58px;text-align:center}
+  .pnode .knob{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11.5px;font-weight:700;background:#fff;border:1.5px solid var(--line);color:var(--muted);transition:background .3s,border-color .3s,color .3s,box-shadow .3s,transform .3s}
+  .pnode .plabel{font-size:10px;font-weight:600;letter-spacing:.01em;color:var(--muted);line-height:1.25;transition:color .3s}
+  .pnode.is-done .knob{background:var(--leaf);border-color:var(--leaf);color:#fff}
+  .pnode.is-done .plabel{color:var(--ink)}
+  .pnode.is-active .knob{border-color:var(--forest);color:var(--forest);box-shadow:0 0 0 4px rgba(31,122,70,.13)}
+  .pnode.is-active .plabel{color:var(--forest)}
+  .pnode.is-warn .knob{background:var(--red);border-color:var(--red);color:#fff}
+  .pnode.is-warn .plabel{color:var(--red)}
+  .plink{flex:1 1 auto;min-width:10px;height:2px;background:var(--line);margin-top:15px;border-radius:2px;position:relative;overflow:hidden}
+  .plink::after{content:"";position:absolute;inset:0;background:var(--leaf);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .plink.is-done::after{transform:scaleX(1)}
+
+  .tile i.bar{display:block;margin-top:8px;height:3px;border-radius:99px;background:#EDE8DA;overflow:hidden}
+  .tile i.bar b{display:block;height:100%;width:0;margin:0;border-radius:99px;background:var(--leaf);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .tile i.bar.ink b{background:var(--forest)}
+  .tile i.bar.lime b{background:var(--lime)}
+
+  .viz-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+  .viz{border:1px solid var(--line);border-radius:11px;padding:13px 14px;background:linear-gradient(180deg,#fff,#FCFBF7);display:flex;flex-direction:column;align-items:center}
+  .viz-head{align-self:flex-start;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .donut{width:112px;height:112px;display:block;flex:none}
+  .donut .track{stroke:#EDE8DA}
+  .donut .seg-net,.donut .seg-fee{transition:stroke-dasharray .55s cubic-bezier(.2,.7,.2,1),stroke-dashoffset .55s cubic-bezier(.2,.7,.2,1)}
+  .donut-mid{font-family:var(--mono);font-weight:600;font-size:16px;fill:var(--ink)}
+  .donut-sub{font-family:var(--sans);font-size:7px;letter-spacing:.1em;fill:var(--muted)}
+  .viz-legend{display:flex;gap:11px;margin-top:8px;font-size:10.5px;color:var(--ink-2);flex-wrap:wrap;justify-content:center}
+  .viz-legend i{width:7px;height:7px;border-radius:2px;display:inline-block;margin-right:4px}
+
+  .gauge{width:100%;max-width:176px;height:auto;display:block;flex:none}
+  .gauge .zone{fill:none;stroke-width:13;stroke-linecap:round}
+  .gauge .zone.low{stroke:#CFE6D4}
+  .gauge .zone.mod{stroke:#F2DFBB}
+  .gauge .zone.high{stroke:#F1CDC5}
+  .gauge .needle{stroke:var(--forest);stroke-width:2.6;stroke-linecap:round}
+  .gauge .hub{fill:var(--forest)}
+  .gauge .hub-ring{fill:#fff;stroke:var(--forest);stroke-width:2}
+  .gauge-foot{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .gauge-foot b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+
+  .mini-btn{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink-2);cursor:pointer;transition:background .18s,border-color .18s}
+  .mini-btn:hover:not([disabled]){background:#FAF9F4;border-color:#CFC8B6}
+  .mini-btn[disabled]{opacity:.4;cursor:not-allowed}
+
+  .api-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+  .api-row{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line-2)}
+  .api-row code{font-family:var(--mono);font-size:12px;background:none;border:0;padding:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .api-row .desc{grid-column:2;font-size:12px;color:var(--muted);margin-top:-4px}
+  .verb{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:3px 0;border-radius:4px;text-align:center;text-transform:uppercase}
+  .verb.get{background:#EAF1FD;color:#1D4FA8}
+  .verb.post{background:var(--green-soft);color:var(--leaf)}
+  .verb.patch{background:var(--amber-soft);color:var(--amber)}
+
+  @media (max-width:560px){
+    .demo-bar .title{display:none}
+    .viz-row{grid-template-columns:1fr 1fr;gap:8px}
+    .viz{padding:10px}
+    .viz-head{font-size:9px}
+    .pnode{flex-basis:44px}
+    .pnode .plabel{font-size:8.5px;line-height:1.2}
+    .pnode .knob{width:26px;height:26px;font-size:10.5px}
+    .plink{margin-top:13px}
+    .api-grid{grid-template-columns:1fr}
+    .donut{width:96px;height:96px}
+  }
+  /* ECONOMICS */
+  .econ-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .split{display:flex;height:38px;border-radius:9px;overflow:hidden;margin:18px 0 12px;font-size:12.5px;font-weight:600}
+  .split .a{background:var(--forest);color:#DCEFCF;display:grid;place-items:center;flex:1 1 auto;min-width:0}
+  .split .b{background:var(--lime);color:#0C2A1E;display:grid;place-items:center;flex:0 0 62px}
+  .legend{display:flex;gap:18px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
+  .legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+  .calc-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:7px;font-size:13px;color:var(--ink-2);font-weight:600}
+  .calc-row output{font-family:var(--mono);font-size:13.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+  .calc-block{margin-bottom:18px}
+  .out-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px;padding-top:20px;border-top:1px solid var(--line-2)}
+  .out span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+  .out b{display:block;margin-top:6px;font-family:var(--mono);font-size:19px;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
+  .out b.hi{color:var(--leaf)}
+  .fineprint{margin-top:18px;font-size:12px;color:var(--muted);line-height:1.55}
+  code{font-family:var(--mono);font-size:.92em;background:#EFEDE4;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink-2)}
+
+  /* TIMELINE */
+  .tl-item{display:grid;grid-template-columns:150px 1fr;gap:26px;padding:22px 0;border-top:1px solid var(--line-2)}
+  .tl-item:first-child{border-top:0;padding-top:0}
+  .tl-when{font-family:var(--mono);font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding-top:4px;font-weight:600}
+  .tl-when.now{color:var(--leaf)}
+  .tl-body h4{font-size:17px;margin-bottom:6px}
+  .tl-body p{font-size:14.5px;color:var(--ink-2)}
+  .tl-tag{display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;padding:3px 8px;border-radius:5px;margin-left:8px;vertical-align:2px;text-transform:uppercase}
+  .tl-tag.ship{background:var(--green-soft);color:var(--leaf)}
+  .tl-tag.next{background:#EFEDE6;color:#6B6152}
+
+  /* ASK */
+  .ask{background:radial-gradient(700px 340px at 88% 0%,rgba(196,241,106,.16),transparent 60%),linear-gradient(160deg,#0C2A1E,#081C15);color:#EAF3E6;border-radius:20px;padding:46px;position:relative;overflow:hidden}
+  .ask::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.4;background-image:linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(90deg,transparent,#000);-webkit-mask-image:linear-gradient(90deg,transparent,#000)}
+  .ask-in{position:relative;z-index:1;display:grid;grid-template-columns:1.15fr .85fr;gap:44px;align-items:start}
+  .ask h2{font-size:clamp(26px,3.4vw,36px);color:#F5FBEF}
+  .ask p{color:#B9CFBE;margin-top:14px;font-size:16px}
+  .ask ul{margin:22px 0 0;padding:0;list-style:none;display:grid;gap:11px}
+  .ask li{display:flex;gap:11px;font-size:14.5px;color:#D4E3D6;align-items:flex-start}
+  .ask li svg{flex:none;margin-top:4px}
+  .contact{border-left:1px solid rgba(255,255,255,.14);padding-left:44px}
+  .contact .who{font-family:var(--serif);font-size:20px;color:#F5FBEF}
+  .contact .role,.contact .loc{font-size:13px;color:#93AC9A;margin-top:4px}
+  .contact .btn{width:100%;margin-top:22px}
+  .contact .fineprint{color:#7E9789;margin-top:14px;font-size:11.5px}
+
+  /* FOOTER */
+  .foot{border-top:1px solid var(--line-2);padding:34px 0 44px;margin-top:8px}
+  .foot-in{display:flex;gap:22px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+  .foot a{text-decoration:none;color:var(--ink-2)}
+  .foot a:hover{color:var(--forest);text-decoration:underline}
+  .foot .right{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap}
+
+  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto}
+    .reveal{opacity:1;transform:none;transition:none}
+    *{animation-duration:.001ms !important;transition-duration:.001ms !important}
+  }
+  @media (max-width:960px){
+    .nav-links{display:none}
+    .demo-grid{grid-template-columns:1fr}
+    .demo-panel{border-right:0;border-bottom:1px solid var(--line-2)}
+    .grid-3{grid-template-columns:1fr 1fr}
+    .steps{grid-template-columns:1fr 1fr}
+    .step{border-bottom:1px solid var(--line-2)}
+    .step:nth-child(2n){border-right:0}
+    .econ-grid,.grid-2{grid-template-columns:1fr}
+    .ask-in{grid-template-columns:1fr;gap:30px}
+    .contact{border-left:0;padding-left:0;border-top:1px solid rgba(255,255,255,.14);padding-top:28px}
+    .statstrip{grid-template-columns:1fr 1fr}
+    .stat:nth-child(2n){border-right:0}
+    .stat{border-bottom:1px solid rgba(255,255,255,.09)}
+  }
+  @media (max-width:620px){
+    .section{padding:60px 0}
+    .wrap{padding:0 18px}
+    .grid-3{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}
+    .step{border-right:0}
+    .tiles{grid-template-columns:1fr 1fr}
+    .tile:nth-child(2n){border-right:0}
+    .tile{border-bottom:1px solid var(--line-2)}
+    .out-grid{grid-template-columns:1fr}
+    .tl-item{grid-template-columns:1fr;gap:8px}
+    .ask{padding:28px 22px;border-radius:16px}
+    .hero-in{padding:52px 0 44px}
+    .nav-in{height:60px;gap:14px}
+    .brand .name{display:none}
+    .ledger th,.ledger td{padding:9px 10px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= NAV ================= -->
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#top" aria-label="AgriLedger home">
+      <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="8" fill="#0C2A1E"/>
+        <path d="M9 23.5c0-7.2 5-11.4 14-11.4 0 9-5 14-14 14z" fill="#C4F16A"/>
+        <path d="M9.4 23.2c4-4.2 7.4-7.2 11.8-9.2" stroke="#0C2A1E" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      </svg>
+      <span class="name" style="font-size:16.5px">AgriLedger</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#problem">Problem</a>
+      <a href="#product">Product</a>
+      <a href="#demo">Live demo</a>
+      <a href="#economics">Economics</a>
+      <a href="#api">API</a>
+      <a href="#status">Status</a>
+      <a href="#ask">Investors</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#demo" style="margin-left:auto">Open the demo →</a>
+  </div>
+</header>
+
+<!-- ================= HERO ================= -->
+<div class="hero" id="top">
+  <div class="wrap hero-in">
+    <div class="pill"><span class="dot"></span> Pilot stage · Edo &amp; Ondo States, Nigeria</div>
+    <h1>The settlement &amp; cold-chain layer for Nigeria's <em>fresh produce</em> trade.</h1>
+    <p class="hero-sub">
+      AgriLedger lets smallholder clusters publish verified harvest lots, sell direct to urban grocers
+      and cold hubs at a transparent 5% fee, hold payment in escrow until delivery, and catch spoilage
+      before the produce leaves the farm gate.
+    </p>
+    <div class="hero-cta">
+      <a class="btn btn-lime" href="#demo">Run a real order →</a>
+      <a class="btn btn-dark-ghost" href="#economics">See the unit economics</a>
+    </div>
+    <p class="hero-note">No login, no install — the demo below runs our live order and risk logic in your browser.</p>
+  </div>
+  <div class="wrap">
+    <div class="statstrip">
+      <div class="stat"><b>5.0%</b><span>Transaction take-rate on settled gross order value</span></div>
+      <div class="stat"><b>₦0</b><span>Upfront cost for a co-op to list a verified harvest lot</span></div>
+      <div class="stat"><b>3</b><span>Spoilage risk tiers from live moisture telemetry</span></div>
+      <div class="stat"><b>4</b><span>Escrow states: pending → funded → released / refunded</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PROBLEM ================= -->
+<section class="section" id="problem">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">The problem</p>
+      <h2>Four leaks, one missing layer.</h2>
+      <p class="lede">
+        Smallholder clusters in Edo and Ondo grow the food that feeds Benin City, Akure and Lagos.
+        They capture very little of its value — and the buyers who depend on them are buying blind.
+      </p>
+    </div>
+    <div class="grid-3">
+      <div class="card reveal">
+        <span class="num">01 / MARGIN</span>
+        <h3>The middleman sets the price</h3>
+        <p>A cluster sells at the farm gate to whichever buyer shows up first, with no visibility into urban demand. The trader who connects them to the market takes the spread — and the information.</p>
+      </div>
+      <div class="card reveal">
+        <span class="num">02 / SETTLEMENT</span>
+        <h3>Cash arrives after the produce is gone</h3>
+        <p>Payment depends on trust and timing. When weight or grade is disputed, there is no record to settle it against, so the farmer absorbs the loss or waits weeks for cash.</p>
+      </div>
+      <div class="card reveal">
+        <span class="num">03 / QUALITY</span>
+        <h3>Spoilage is discovered too late</h3>
+        <p>No moisture or temperature log travels with the lot. A high-moisture batch is flagged at the market — after transport, after losses, when nobody can act on it.</p>
+      </div>
+    </div>
+    <div class="grid-2" style="margin-top:20px">
+      <div class="card reveal" style="background:linear-gradient(180deg,#fff,#FBFAF5)">
+        <span class="num">04 / DEMAND SIDE</span>
+        <h3>Buyers procure without proof</h3>
+        <p>Urban grocers, cold hubs and institutional kitchens need consistent grade and volume. Without batch-level records they over-order, over-chill, and build in a spoilage buffer that farms pay for.</p>
+      </div>
+      <div class="card reveal" style="background:var(--forest);border-color:var(--forest);color:#E9F2E4">
+        <span class="num" style="color:var(--lime)">THE GAP</span>
+        <h3 style="color:#F5FBEF">Nobody owns the record between farm gate and buyer</h3>
+        <p style="color:#B9CFBE">AgriLedger is that record: one ledger for the lot, the order, the money and the risk — lightweight enough to run on a phone connection in a cluster, and structured enough for a cold hub to trust.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRODUCT ================= -->
+<section class="section" id="product">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">How it works</p>
+      <h2>One loop, four moves.</h2>
+      <p class="lede">Every step below is implemented in the working API today — not a mockup.</p>
+    </div>
+    <div class="steps reveal">
+      <div class="step">
+        <div class="n">1</div>
+        <h4>Register the cluster</h4>
+        <p>A co-op is onboarded with its state, cluster area and a verified contact number — the identity anchor for every lot it lists.</p>
+      </div>
+      <div class="step">
+        <div class="n">2</div>
+        <h4>Publish a lot</h4>
+        <p>Crop, kilos, price per kilo and a baseline moisture reading. The lot enters the ledger as <em>available</em> with a traceable farm ID.</p>
+      </div>
+      <div class="step">
+        <div class="n">3</div>
+        <h4>Match &amp; order</h4>
+        <p>A grocer or cold hub orders by weight. Gross value, the 5% platform fee and the co-op's net payout are computed instantly and written to the order.</p>
+      </div>
+      <div class="step">
+        <div class="n">4</div>
+        <h4>Escrow &amp; monitor</h4>
+        <p>Funds sit in escrow until delivery. Moisture pings raise the lot's risk tier and, at the highest tier, flag it for immediate dispatch or rerouting.</p>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-top:20px">
+      <div class="card reveal">
+        <h3 style="font-size:16px">Built for a weak signal</h3>
+        <p style="font-size:14px">Plain HTTPS endpoints and a single-page console — no app install, no heavy client. A cluster agent can list a lot from a mid-range Android phone.</p>
+      </div>
+      <div class="card reveal">
+        <h3 style="font-size:16px">Auditable by design</h3>
+        <p style="font-size:14px">Every order carries its own fee calculation and escrow state, so payout disputes resolve against a record instead of a relationship.</p>
+      </div>
+      <div class="card reveal">
+        <h3 style="font-size:16px">Risk, not guesswork</h3>
+        <p style="font-size:14px">Moisture readings map to low / moderate / high spoilage tiers with a recommended action — dispatch now, or re-check in six hours.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= LIVE DEMO ================= -->
+<section class="section" id="demo" style="background:linear-gradient(180deg,#F5F2E9,#FAF7F0)">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Live product demo</p>
+      <h2>Run a trade, end to end.</h2>
+      <p class="lede">
+        This is the real order and risk logic from the AgriLedger API — 5% take-rate, escrow states and
+        moisture-based spoilage flags — executing in your browser. Change the inputs, or press
+        <strong>Run full flow</strong> and watch a lot move from farm gate to settled payment.
+      </p>
+    </div>
+
+    <div class="demo-shell reveal">
+      <div class="demo-bar">
+        <div class="tl"><i></i><i></i><i></i></div>
+        <span class="title">operator workspace</span>
+        <span class="spacer"></span>
+        <span class="badge low" id="lotChip" style="display:none">no lot</span>
+        <button class="btn btn-primary btn-sm" id="runBtn" type="button">Run full flow</button>
+        <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Reset</button>
+      </div>
+
+      <div class="demo-grid">
+        <!-- ============ CONTROLS ============ -->
+        <aside class="demo-panel">
+          <h4>Lot parameters</h4>
+          <div class="field">
+            <label for="crop">Crop</label>
+            <select id="crop">
+              <option value="Cassava" data-p="350">Cassava · Edo</option>
+              <option value="Plantain" data-p="220">Plantain · Ondo</option>
+              <option value="Tomato" data-p="480">Tomato · Edo</option>
+              <option value="Yam" data-p="410">Yam · Ondo</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="row2">
+              <div>
+                <label for="lotKg">Lot size (kg)</label>
+                <input id="lotKg" type="number" min="50" max="20000" step="50" value="500" inputmode="numeric" />
+              </div>
+              <div>
+                <label for="price">Price (₦/kg)</label>
+                <input id="price" type="number" min="20" max="5000" step="10" value="350" inputmode="numeric" />
+              </div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="orderKg">Buyer order (kg)</label>
+            <input id="orderKg" type="number" min="10" max="20000" step="10" value="200" inputmode="numeric" />
+          </div>
+
+          <div class="divider"></div>
+
+          <h4>Moisture telemetry</h4>
+          <div class="field">
+            <div class="slider-top">
+              <label for="moist" style="margin:0">Reading</label>
+              <span class="slider-val" id="moistVal">13.0%</span>
+            </div>
+            <input id="moist" type="range" min="8" max="26" step="0.5" value="13" aria-label="Moisture reading percentage" />
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:4px">
+              <span>dry</span><span>15%</span><span>20%</span><span>wet</span>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <h4>Run the flow</h4>
+          <div class="actions">
+            <button class="stepbtn" id="s1" type="button"><span class="idx">1</span><span class="lbl">Publish harvest lot</span></button>
+            <button class="stepbtn" id="s2" type="button" disabled><span class="idx">2</span><span class="lbl">Place buyer order</span></button>
+            <button class="stepbtn" id="s3" type="button" disabled><span class="idx">3</span><span class="lbl">Fund escrow</span></button>
+            <button class="stepbtn" id="s4" type="button" disabled><span class="idx">4</span><span class="lbl">Send moisture reading</span></button>
+            <button class="stepbtn" id="s5" type="button" disabled><span class="idx">5</span><span class="lbl">Release escrow to co-op</span></button>
+          </div>
+        </aside>
+
+        <!-- ============ OUTPUT ============ -->
+        <div class="demo-out">
+          <!-- pipeline -->
+          <div class="pipe" id="pipe" aria-hidden="true">
+            <div class="pnode" data-step="1"><span class="knob">1</span><span class="plabel">Lot<br>published</span></div>
+            <span class="plink" data-link="1"></span>
+            <div class="pnode" data-step="2"><span class="knob">2</span><span class="plabel">Order<br>placed</span></div>
+            <span class="plink" data-link="2"></span>
+            <div class="pnode" data-step="3"><span class="knob">3</span><span class="plabel">Escrow<br>funded</span></div>
+            <span class="plink" data-link="3"></span>
+            <div class="pnode" data-step="4"><span class="knob">4</span><span class="plabel">Risk<br>checked</span></div>
+            <span class="plink" data-link="4"></span>
+            <div class="pnode" data-step="5"><span class="knob">5</span><span class="plabel">Settled</span></div>
+          </div>
+
+          <!-- KPI tiles -->
+          <div class="tiles">
+            <div class="tile">
+              <span>Gross GMV</span><b id="tGmv">₦0</b>
+              <i class="bar ink"><b id="bGmv"></b></i>
+            </div>
+            <div class="tile">
+              <span>Platform fee</span><b class="pos" id="tRev">₦0</b>
+              <i class="bar lime"><b id="bRev"></b></i>
+            </div>
+            <div class="tile">
+              <span>Co-op payout</span><b id="tNet">₦0</b>
+              <i class="bar"><b id="bNet"></b></i>
+            </div>
+            <div class="tile">
+              <span>Stock left</span><b id="tStock">0 kg</b>
+              <i class="bar"><b id="bStock"></b></i>
+            </div>
+          </div>
+
+          <!-- visuals -->
+          <div class="viz-row">
+            <div class="viz">
+              <span class="viz-head">Fee split on settled value</span>
+              <svg class="donut" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="track" cx="60" cy="60" r="48" fill="none" stroke-width="13" />
+                <circle id="donutNet" class="seg-net" cx="60" cy="60" r="48" fill="none" stroke="#0C2A1E"
+                        stroke-width="13" stroke-dasharray="0 302" transform="rotate(-90 60 60)" />
+                <circle id="donutFee" class="seg-fee" cx="60" cy="60" r="48" fill="none" stroke="#C4F16A"
+                        stroke-width="13" stroke-dasharray="0 302" transform="rotate(-90 60 60)" />
+                <text class="donut-mid" id="donutMid" x="60" y="60" text-anchor="middle" dominant-baseline="middle">0%</text>
+                <text class="donut-sub" x="60" y="74" text-anchor="middle">PLATFORM</text>
+              </svg>
+              <div class="viz-legend">
+                <span><i style="background:#0C2A1E"></i>Co-op</span>
+                <span><i style="background:#C4F16A"></i>AgriLedger</span>
+              </div>
+            </div>
+
+            <div class="viz">
+              <span class="viz-head">Spoilage risk</span>
+              <svg class="gauge" viewBox="0 0 180 104" aria-hidden="true">
+                <path class="zone low" id="zoneLow" d="" />
+                <path class="zone mod" id="zoneMod" d="" />
+                <path class="zone high" id="zoneHigh" d="" />
+                <g id="needle">
+                  <line class="needle" x1="90" y1="88" x2="32" y2="88" />
+                </g>
+                <circle class="hub-ring" cx="90" cy="88" r="5" />
+                <circle class="hub" cx="90" cy="88" r="2.2" />
+              </svg>
+              <div class="gauge-foot">
+                <b id="riskPct">13.0%</b>
+                <span class="badge low" id="riskTag">low</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ledger -->
+          <div class="ledger-wrap">
+            <div class="ledger-head">
+              <span>Order ledger</span>
+              <button class="mini-btn" id="csvBtn" type="button" disabled title="Available once the ledger has an order">⤓ export csv</button>
+            </div>
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Buyer</th>
+                  <th>Qty</th>
+                  <th>Gross</th>
+                  <th>Fee 5%</th>
+                  <th>Net to co-op</th>
+                  <th>Escrow</th>
+                </tr>
+              </thead>
+              <tbody id="ledgerBody">
+                <tr class="empty"><td colspan="6">No orders yet — publish a lot, then place an order.</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="log" id="log" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- API surface -->
+    <div class="card reveal" id="api" style="margin-top:22px">
+      <span class="num">API SURFACE</span>
+      <h3 style="margin-bottom:6px">Eight endpoints. The same contract this demo just executed.</h3>
+      <p class="muted" style="font-size:13.5px;margin-bottom:18px">
+        FastAPI, typed request/response models, an in-memory store for demos and a Postgres/Supabase
+        schema for production. Interactive OpenAPI docs are served at <code>/docs</code> when the API is running.
+      </p>
+      <div class="api-grid">
+        <div class="api-row"><span class="verb get">get</span><code>/health</code><span class="desc">Liveness probe</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/farms/</code><span class="desc">Register a co-operative</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/farms/</code><span class="desc">List registered farms</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/listings/</code><span class="desc">Publish a harvest lot</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/listings/</code><span class="desc">Browse lots and status</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/orders/</code><span class="desc">Place order, compute 5% fee</span></div>
+        <div class="api-row"><span class="verb patch">patch</span><code>/orders/{id}/escrow</code><span class="desc">Advance escrow state</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/telemetry/</code><span class="desc">Log moisture, return risk tier</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/analytics/summary</code><span class="desc">GMV, fee revenue, spoiled lots</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/docs</code><span class="desc">Interactive OpenAPI reference</span></div>
+      </div>
+    </div>
+
+    <p class="fineprint" style="max-width:70ch">
+      Runs entirely client-side against a fixed 5.0% fee rate, mirroring <code>POST /listings/</code>,
+      <code>POST /orders/</code>, <code>PATCH /orders/&#123;id&#125;/escrow</code> and <code>POST /telemetry/</code>.
+      The production API is a FastAPI service with the same contract.
+    </p>
+  </div>
+</section>
+
+<!-- ================= ECONOMICS ================= -->
+<section class="section" id="economics">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Unit economics</p>
+      <h2>We earn 5% when produce actually settles.</h2>
+      <p class="lede">
+        No listing fees, no subscription required from a co-op. AgriLedger takes a take-rate on settled
+        gross order value — so our revenue only exists when a farmer has been paid.
+      </p>
+    </div>
+
+    <div class="econ-grid">
+      <div class="card reveal">
+        <span class="num">ONE ORDER, DECOMPOSED</span>
+        <h3 style="margin-bottom:4px">200 kg of cassava at ₦350/kg</h3>
+        <p class="muted" style="font-size:13.5px">Illustrative order — the same arithmetic the API applies on every trade.</p>
+
+        <div class="split" role="img" aria-label="Ninety-five percent of gross value goes to the co-op, five percent to AgriLedger">
+          <div class="a">95% co-op</div>
+          <div class="b">5%</div>
+        </div>
+        <div class="legend">
+          <span><i style="background:var(--forest)"></i>Co-operative net payout</span>
+          <span><i style="background:var(--lime)"></i>AgriLedger fee</span>
+        </div>
+
+        <div style="margin-top:22px;display:grid;gap:10px;font-size:14px">
+          <div style="display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:9px">
+            <span class="muted">Gross order value</span>
+            <b style="font-family:var(--mono);font-variant-numeric:tabular-nums">₦70,000</b>
+          </div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:9px">
+            <span class="muted">Platform fee (5.0%)</span>
+            <b style="font-family:var(--mono);color:var(--leaf);font-variant-numeric:tabular-nums">₦3,500</b>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span class="muted">Co-op receives on release</span>
+            <b style="font-family:var(--mono);font-variant-numeric:tabular-nums">₦66,500</b>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <p style="font-size:14px;color:var(--ink-2)">
+          <strong>Secondary revenue:</strong> telemetry and spoilage-alert subscriptions for cold hubs and
+          market associations who want the risk feed without transacting through us.
+        </p>
+      </div>
+
+      <div class="card reveal">
+        <span class="num">MODEL IT YOURSELF</span>
+        <h3 style="margin-bottom:4px">What does a pilot corridor look like?</h3>
+        <p class="muted" style="font-size:13.5px">Drag the inputs. These are assumptions, not a forecast.</p>
+
+        <div style="margin-top:22px">
+          <div class="calc-block">
+            <div class="calc-row"><label for="cClusters">Active clusters</label><output id="oClusters">6</output></div>
+            <input id="cClusters" type="range" min="1" max="60" step="1" value="6" />
+          </div>
+          <div class="calc-block">
+            <div class="calc-row"><label for="cLots">Settled lots per cluster / month</label><output id="oLots">4</output></div>
+            <input id="cLots" type="range" min="1" max="20" step="1" value="4" />
+          </div>
+          <div class="calc-block">
+            <div class="calc-row"><label for="cValue">Average lot value</label><output id="oValue">₦180,000</output></div>
+            <input id="cValue" type="range" min="50000" max="1000000" step="10000" value="180000" />
+          </div>
+        </div>
+
+        <div class="out-grid">
+          <div class="out"><span>Monthly GMV</span><b id="oGmv">₦4.3m</b></div>
+          <div class="out"><span>Monthly revenue</span><b class="hi" id="oRev">₦216k</b></div>
+          <div class="out"><span>Annualised</span><b id="oAnnual">₦2.6m</b></div>
+        </div>
+
+        <p class="fineprint">
+          Take-rate held at 5.0%. Excludes subscription revenue, payment-rail costs and field operations.
+          Our 12-month model assumes a 90-day pilot with 2–3 clusters before any of this is credible.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STATUS ================= -->
+<section class="section" id="status">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="eyebrow">Where we are</p>
+      <h2>Shipped, honest, and specific.</h2>
+      <p class="lede">
+        AgriLedger is pilot-stage. The software exists and runs; the commercial proof is what the next
+        90 days are for. We would rather show you exactly which side of that line we are on.
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="reveal">
+        <h3 style="font-size:18px;margin-bottom:16px">Working today</h3>
+        <div style="display:grid;gap:0">
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge released" style="flex:none;margin-top:3px">live</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">FastAPI service with farms, listings, orders, escrow and telemetry endpoints, plus an analytics summary — covered by an automated test suite and CI.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge released" style="flex:none;margin-top:3px">live</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">Operator console for a cluster agent: register a co-op, publish a lot, place an order, move escrow, log telemetry.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge released" style="flex:none;margin-top:3px">live</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">PostgreSQL / Supabase schema with row-level-security baseline, seeded with Edo and Ondo cluster data.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge released" style="flex:none;margin-top:3px">live</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">Containerised deployment config (Docker / Render blueprint) and a 12-month financial model.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0">
+            <span class="badge released" style="flex:none;margin-top:3px">live</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">This page — an investor demo that runs the real order and risk logic with no backend required.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal">
+        <h3 style="font-size:18px;margin-bottom:16px">Not yet — next 90 days</h3>
+        <div style="display:grid;gap:0">
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge pending" style="flex:none;margin-top:3px">next</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">2–3 non-binding pilot LOIs signed with Edo and Ondo clusters.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge pending" style="flex:none;margin-top:3px">next</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">First real harvest lots logged and first settled B2B order with a Benin City grocer or cold hub.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge pending" style="flex:none;margin-top:3px">next</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">Migration from the in-memory store to live Supabase Postgres with RLS enforced.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--line-2)">
+            <span class="badge pending" style="flex:none;margin-top:3px">next</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">SMS / WhatsApp alert delivery for spoilage flags, and a payment-rail integration for escrow settlement.</p>
+          </div>
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:14px 0">
+            <span class="badge pending" style="flex:none;margin-top:3px">next</span>
+            <p style="font-size:14.5px;color:var(--ink-2)">Real invoice data replacing placeholder volumes in the financial model.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ASK ================= -->
+<section class="section" id="ask" style="padding-top:0">
+  <div class="wrap">
+    <div class="ask reveal">
+      <div class="ask-in">
+        <div>
+          <p class="eyebrow" style="color:var(--lime)">The ask</p>
+          <h2>A 90-day pilot we can prove out in public.</h2>
+          <p>
+            We are not raising against a projection. We are looking for the three things that turn a
+            working MVP into a reference customer — then the round follows the evidence.
+          </p>
+          <ul>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#C4F16A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>2–3 cluster LOIs</strong> in Edo and Ondo — non-binding, no fee, one page.</span>
+            </li>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#C4F16A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>One warm intro</strong> to a cold hub, grocer chain or institutional buyer in Benin City or Akure.</span>
+            </li>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#C4F16A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Mentorship on payment rails</strong> — escrow and settlement partners that already serve Nigerian agri-SMEs.</span>
+            </li>
+            <li>
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="#C4F16A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              <span><strong>Competition track</strong> — 13th Lee Kuan Yew Global Business Plan Competition, Early Bird round.</span>
+            </li>
+          </ul>
+        </div>
+        <div class="contact">
+          <div class="who">Godspower Folorunsho Adebusoye</div>
+          <div class="role">Founder, AgriLedger</div>
+          <div class="loc">Benin City, Edo State, Nigeria</div>
+          <a class="btn btn-lime" id="contactBtn" href="#ask">Request the pilot pack →</a>
+          <p class="fineprint">
+            Includes the one-page pilot summary, the non-binding LOI template and the live API reference.
+          </p>
+          <p class="fineprint" style="margin-top:10px">
+            Governance: AgriLedger is a commercial entity, legally and financially ring-fenced from the
+            non-profit field partner Help Meet Shine Initiative (HMSI).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer class="foot">
+  <div class="wrap foot-in">
+    <span style="font-weight:600;color:var(--ink)">AgriLedger</span>
+    <span>B2B farm-to-buyer trace, cold-chain risk &amp; escrow-ready orders.</span>
+    <div class="right">
+      <a href="./console.html">Operator console</a>
+      <a href="#api">API surface</a>
+      <a href="#demo">Run the demo</a>
+      <a href="#top">Back to top ↑</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------
+     Contact routing
+     Put your real email (or WhatsApp link) in CONTACT_EMAIL below and the
+     "Request the pilot pack" button becomes a direct mailto:. While it is
+     empty, the button falls back to the project repository.
+  ------------------------------------------------------------------ */
+  var CONTACT_EMAIL = "";
+  var FALLBACK_URL = "https://github.com/Gpowerluv/AgriLedger-Feed-a-Home-Commerce-Layer-";
+
+  var contactBtn = document.getElementById("contactBtn");
+  if (contactBtn) {
+    if (CONTACT_EMAIL) {
+      contactBtn.href = "mailto:" + CONTACT_EMAIL +
+        "?subject=" + encodeURIComponent("AgriLedger pilot pack — request");
+    } else {
+      contactBtn.href = FALLBACK_URL;
+      contactBtn.target = "_blank";
+      contactBtn.rel = "noopener";
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  var FEE_RATE = 0.05;
+
+  var ngn = function (n) {
+    return "₦" + Math.round(n).toLocaleString("en-NG");
+  };
+  var kg = function (n) {
+    return (Math.round(n * 10) / 10).toLocaleString("en-NG") + " kg";
+  };
+  var compact = function (n) {
+    if (n >= 1e9) return "₦" + (n / 1e9).toFixed(n / 1e9 >= 10 ? 0 : 1) + "b";
+    if (n >= 1e6) return "₦" + (n / 1e6).toFixed(n / 1e6 >= 10 ? 0 : 1) + "m";
+    if (n >= 1e3) return "₦" + Math.round(n / 1e3) + "k";
+    return "₦" + Math.round(n);
+  };
+
+  /* ---------------------------- DEMO ---------------------------- */
+  var DEMO_FEE = 0.05;
+  var REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var _now = (window.performance && window.performance.now)
+    ? function () { return window.performance.now(); }
+    : function () { return Date.now(); };
+  var raf = window.requestAnimationFrame
+    ? window.requestAnimationFrame.bind(window)
+    : function (fn) { return setTimeout(function () { fn(_now()); }, 16); };
+
+  var money = function (n) { return "\u20a6" + Math.round(n).toLocaleString("en-NG"); };
+  var mass  = function (n) { return Math.round(n).toLocaleString("en-NG") + " kg"; };
+  var short = function (n) {
+    if (n >= 1e6) return "\u20a6" + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "m";
+    if (n >= 1e5) return "\u20a6" + Math.round(n / 1e3) + "k";
+    return money(n);
+  };
+
+  /* smooth number tweening, one token per element so stale frames stop */
+  var _tokens = {}, _last = {};
+  function tween(id, to, draw, dur) {
+    var from = typeof _last[id] === "number" ? _last[id] : 0;
+    _last[id] = to;
+    var tk = (_tokens[id] || 0) + 1;
+    _tokens[id] = tk;
+    if (REDUCE || from === to) { draw(to); return; }
+    var t0 = _now(), d = dur || 460;
+    function frame(t) {
+      if (_tokens[id] !== tk) return;
+      var p = Math.min(1, (t - t0) / d);
+      var e = 1 - Math.pow(1 - p, 3);
+      draw(from + (to - from) * e);
+      if (p < 1) raf(frame);
+    }
+    raf(frame);
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  if ($("s1") && $("pipe")) {
+    var D = {
+      crop: $("crop"), lotKg: $("lotKg"), price: $("price"), orderKg: $("orderKg"),
+      moist: $("moist"), moistVal: $("moistVal"),
+      s1: $("s1"), s2: $("s2"), s3: $("s3"), s4: $("s4"), s5: $("s5"),
+      run: $("runBtn"), reset: $("resetBtn"), csv: $("csvBtn"),
+      lotChip: $("lotChip"),
+      tGmv: $("tGmv"), tRev: $("tRev"), tNet: $("tNet"), tStock: $("tStock"),
+      bGmv: $("bGmv"), bRev: $("bRev"), bNet: $("bNet"), bStock: $("bStock"),
+      donutNet: $("donutNet"), donutFee: $("donutFee"), donutMid: $("donutMid"),
+      needle: $("needle"), riskPct: $("riskPct"), riskTag: $("riskTag"),
+      body: $("ledgerBody"), log: $("log"),
+      nodes: document.querySelectorAll(".pnode"),
+      links: document.querySelectorAll(".plink")
+    };
+
+    var TONES = { low: "low", moderate: "moderate", high: "high" };
+    var S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0 };
+    var running = false, timers = [];
+
+    /* ---------- log ---------- */
+    function say(msg, tone) {
+      var row = document.createElement("div");
+      var t = document.createElement("span");
+      t.className = "t";
+      var d = new Date();
+      t.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      var mtxt = document.createElement("span");
+      mtxt.className = "m" + (tone ? " " + tone : "");
+      mtxt.textContent = msg;
+      row.appendChild(t);
+      row.appendChild(mtxt);
+      D.log.appendChild(row);
+      D.log.scrollTop = D.log.scrollHeight;
+    }
+
+    /* ---------- risk ---------- */
+    function riskOf(pct) {
+      return pct >= 20 ? "high" : pct >= 15 ? "moderate" : "low";
+    }
+
+    /* ---------- gauge ---------- */
+    var GX = 90, GY = 88, GR = 68;
+    function polar(r, deg) {
+      var a = deg * Math.PI / 180;
+      return [GX + r * Math.cos(a), GY - r * Math.sin(a)];
+    }
+    function arcPath(r, d1, d2) {
+      var p1 = polar(r, d1), p2 = polar(r, d2);
+      return "M" + p1[0].toFixed(1) + " " + p1[1].toFixed(1) +
+             " A" + r + " " + r + " 0 0 1 " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+    }
+    $("zoneLow").setAttribute("d", arcPath(GR, 180, 110));
+    $("zoneMod").setAttribute("d", arcPath(GR, 110, 60));
+    $("zoneHigh").setAttribute("d", arcPath(GR, 60, 0));
+
+    var NEEDLE = document.querySelector(".gauge .needle");
+
+    function updateGauge(pct) {
+      var clamped = Math.min(26, Math.max(8, pct));
+      var rot = ((clamped - 8) / 18) * 180;
+      tween("needle", rot, function (v) {
+        D.needle.setAttribute("transform", "rotate(" + v.toFixed(2) + " " + GX + " " + GY + ")");
+      }, 320);
+
+      var risk = riskOf(pct);
+      D.riskPct.textContent = Number(pct).toFixed(1) + "%";
+      D.riskTag.className = "badge " + TONES[risk];
+      D.riskTag.textContent = risk;
+      if (NEEDLE) {
+        NEEDLE.style.stroke = risk === "high" ? "#A32B1E" : risk === "moderate" ? "#B4630A" : "#0C2A1E";
+      }
+    }
+
+    /* ---------- render ---------- */
+    function render() {
+      var hasLot = !!S.lot;
+      var lotValue = hasLot ? S.lot.total * S.lot.price : 0;
+      var remaining = hasLot ? S.lot.remaining : 0;
+
+      tween("tGmv", S.gmv, function (v) { D.tGmv.textContent = money(v); });
+      tween("tRev", S.fee, function (v) { D.tRev.textContent = money(v); });
+      tween("tNet", S.net, function (v) { D.tNet.textContent = money(v); });
+      tween("tStock", remaining, function (v) { D.tStock.textContent = mass(v); });
+
+      var pct = function (num, den) { return den > 0 ? Math.min(100, (num / den) * 100) : 0; };
+      D.bGmv.style.width = pct(S.gmv, lotValue) + "%";
+      D.bRev.style.width = pct(S.fee, S.gmv) + "%";
+      D.bNet.style.width = pct(S.net, S.gmv) + "%";
+      D.bStock.style.width = pct(remaining, lotValue / (S.lot ? S.lot.price : 1) || 1) + "%";
+
+      /* donut */
+      var C = 301.6;
+      var netLen = S.gmv > 0 ? C * (S.net / S.gmv) : 0;
+      var feeLen = S.gmv > 0 ? C * (S.fee / S.gmv) : 0;
+      D.donutNet.setAttribute("stroke-dasharray", netLen.toFixed(2) + " " + C);
+      D.donutFee.setAttribute("stroke-dasharray", feeLen.toFixed(2) + " " + C);
+      D.donutFee.setAttribute("stroke-dashoffset", (-netLen).toFixed(2));
+      D.donutMid.textContent = S.fee > 0 ? short(S.fee) : "5.0%";
+
+      /* lot chip */
+      if (hasLot) {
+        D.lotChip.style.display = "inline-flex";
+        D.lotChip.className = "badge " + TONES[S.lot.risk];
+        D.lotChip.textContent = S.lot.crop + " \u00b7 " + S.lot.risk;
+      } else {
+        D.lotChip.style.display = "none";
       }
 
-      document.getElementById("farm-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const res = await fetch(`${apiBase()}/farms/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.fromEntries(fd.entries())),
-        }).then(r => r.json());
-        if (res.id) document.getElementById("listing-farm-id").value = res.id;
-        await refresh();
+      /* pipeline */
+      var funded = S.orders.some(function (o) { return o.escrow === "funded" || o.escrow === "released"; });
+      var released = S.orders.some(function (o) { return o.escrow === "released"; });
+      var checked = hasLot && S.lot.readings > 0;
+      var steps = [hasLot, S.orders.length > 0, funded, checked, released];
+      var warn = hasLot && S.lot.risk === "high";
+      var firstOpen = steps.indexOf(false);
+
+      for (var i = 0; i < D.nodes.length; i++) {
+        var n = D.nodes[i];
+        var done = steps[i];
+        n.classList.toggle("is-done", done && !(i === 3 && warn));
+        n.classList.toggle("is-warn", i === 3 && !!warn && done);
+        n.classList.toggle("is-active", !done && i === firstOpen);
+        var knob = n.querySelector(".knob");
+        knob.textContent = done ? "\u2713" : String(i + 1);
+      }
+      for (var j = 0; j < D.links.length; j++) {
+        D.links[j].classList.toggle("is-done", !!steps[j + 1]);
+      }
+
+      /* action buttons */
+      var pending = S.orders.filter(function (o) { return o.escrow === "pending"; }).length;
+      var fundedCount = S.orders.filter(function (o) { return o.escrow === "funded"; }).length;
+
+      var avail = {
+        1: !hasLot,
+        2: hasLot && S.lot.remaining > 0 && S.lot.status === "available",
+        3: pending > 0,
+        4: hasLot,
+        5: fundedCount > 0
+      };
+      var marks = [hasLot, S.orders.length > 0, funded, checked, released];
+      [D.s1, D.s2, D.s3, D.s4, D.s5].forEach(function (btn, idx) {
+        btn.disabled = !avail[idx + 1];
+        btn.classList.toggle("done", !!marks[idx]);
+        btn.querySelector(".idx").textContent = marks[idx] ? "\u2713" : String(idx + 1);
       });
 
-      document.getElementById("listing-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const res = await fetch(`${apiBase()}/listings/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            farm_id: fd.get("farm_id"),
-            crop_type: fd.get("crop_type"),
-            quantity_kg: Number(fd.get("quantity_kg")),
-            unit_price_ngn: Number(fd.get("unit_price_ngn")),
-            moisture_pct: fd.get("moisture_pct") ? Number(fd.get("moisture_pct")) : null,
-          }),
-        }).then(r => r.json());
-        if (res.id) {
-          document.getElementById("order-listing-id").value = res.id;
-          document.getElementById("telemetry-listing-id").value = res.id;
+      D.csv.disabled = S.orders.length === 0;
+
+      /* ledger */
+      if (!S.orders.length) {
+        D.body.innerHTML = '<tr class="empty"><td colspan="6">No orders yet \u2014 publish a lot, then place an order.</td></tr>';
+      } else {
+        D.body.innerHTML = S.orders.map(function (o) {
+          return "<tr><td>" + o.buyer + "</td><td>" + mass(o.qty) + "</td><td>" + money(o.gross) +
+            "</td><td style=\"color:var(--leaf)\">" + money(o.fee) + "</td><td>" + money(o.net) +
+            "</td><td><span class=\"badge " + o.escrow + "\">" + o.escrow + "</span></td></tr>";
+        }).join("");
+      }
+    }
+
+    /* ---------- actions ---------- */
+    function cropPrice() {
+      var opt = D.crop.options[D.crop.selectedIndex];
+      return Number(opt.getAttribute("data-p")) || 300;
+    }
+
+    function publish() {
+      if (S.lot) return;
+      var total = Math.max(50, Number(D.lotKg.value) || 500);
+      var price = Math.max(20, Number(D.price.value) || 350);
+      S.lot = {
+        crop: D.crop.value, total: total, remaining: total, price: price,
+        readings: 0, status: "available", risk: "low"
+      };
+      D.orderKg.max = String(total);
+      if (Number(D.orderKg.value) > total) D.orderKg.value = String(total);
+      say("POST /farms/ \u2192 co-op verified \u00b7 POST /listings/ \u2192 " + S.lot.crop + " " +
+          mass(total) + " @ " + money(price) + "/kg \u00b7 moisture " + Number(D.moist.value).toFixed(1) + "%", "good");
+      render();
+    }
+
+    function placeOrder() {
+      if (!S.lot || S.lot.remaining <= 0) return;
+      var qty = Math.min(Math.max(10, Number(D.orderKg.value) || 0), S.lot.remaining);
+      var gross = Math.round(qty * S.lot.price * 100) / 100;
+      var fee = Math.round(gross * DEMO_FEE * 100) / 100;
+      var net = Math.round((gross - fee) * 100) / 100;
+
+      S.seq += 1;
+      S.lot.remaining = Math.round((S.lot.remaining - qty) * 100) / 100;
+      if (S.lot.remaining === 0) S.lot.status = "sold";
+
+      S.orders.push({ id: S.seq, buyer: "Benin Cold Hub", qty: qty, gross: gross, fee: fee, net: net, escrow: "pending" });
+      S.gmv += gross; S.fee += fee; S.net += net;
+
+      say("POST /orders/ \u2192 " + mass(qty) + " \u00b7 gross " + money(gross) +
+          " \u00b7 fee " + money(fee) + " \u00b7 net " + money(net), "good");
+      say("PATCH /orders/{id}/escrow \u2192 pending");
+      render();
+    }
+
+    function fund() {
+      var pend = S.orders.filter(function (o) { return o.escrow === "pending"; });
+      if (!pend.length) return;
+      var sum = 0;
+      pend.forEach(function (o) { o.escrow = "funded"; sum += o.gross; });
+      say("PATCH /orders/{id}/escrow \u2192 funded \u00b7 " + money(sum) + " held in escrow", "good");
+      render();
+    }
+
+    function telemetry() {
+      if (!S.lot) return;
+      var pct = Number(D.moist.value);
+      var risk = riskOf(pct);
+      S.lot.readings += 1;
+      S.lot.risk = risk;
+      if (risk === "high") {
+        S.lot.status = "spoiled";
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 HIGH spoilage risk", "bad");
+        say("alert spoilage_risk_detected \u00b7 action: dispatch now or reroute to cold hub", "warn");
+      } else if (risk === "moderate") {
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 MODERATE risk", "warn");
+        say("alert \u00b7 action: ventilate storage, re-check within 6 hours", "warn");
+      } else {
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 LOW risk \u00b7 lot stable", "good");
+      }
+      render();
+    }
+
+    function release() {
+      var fund = S.orders.filter(function (o) { return o.escrow === "funded"; });
+      if (!fund.length) return;
+      var net = 0, fee = 0;
+      fund.forEach(function (o) { o.escrow = "released"; net += o.net; fee += o.fee; });
+      say("PATCH /orders/{id}/escrow \u2192 released \u00b7 " + money(net) +
+          " paid to co-op, " + money(fee) + " booked as platform revenue", "good");
+      render();
+    }
+
+    /* ---------- autoplay ---------- */
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+    function after(ms, fn) { timers.push(setTimeout(fn, ms)); }
+
+    function runFlow() {
+      if (running) return;
+      doReset(true);
+      running = true;
+      D.run.disabled = true;
+      D.run.textContent = "Running\u2026";
+      after(240, publish);
+      after(880, placeOrder);
+      after(1520, fund);
+      after(2160, telemetry);
+      after(2900, release);
+      after(3500, function () {
+        running = false;
+        D.run.disabled = false;
+        D.run.textContent = "Run full flow";
+        say("flow complete \u00b7 lot settled end to end", "good");
+      });
+    }
+
+    /* ---------- reset ---------- */
+    function doReset(silent) {
+      clearTimers();
+      running = false;
+      D.run.disabled = false;
+      D.run.textContent = "Run full flow";
+      S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0 };
+      D.log.innerHTML = "";
+      D.moist.value = "13";
+      D.moistVal.textContent = "13.0%";
+      D.lotKg.value = "500";
+      D.price.value = String(cropPrice());
+      D.orderKg.value = "200";
+      updateGauge(13);
+      if (!silent) say("workspace reset \u00b7 ready for a new lot");
+      render();
+    }
+
+    /* ---------- CSV ---------- */
+    function exportCsv() {
+      if (!S.orders.length) return;
+      var rows = [["order_id", "buyer", "qty_kg", "gross_ngn", "platform_fee_ngn", "net_ngn", "escrow_status"]];
+      S.orders.forEach(function (o) {
+        rows.push([o.id, o.buyer, o.qty, o.gross, o.fee, o.net, o.escrow]);
+      });
+      var csv = rows.map(function (r) { return r.join(","); }).join("\n");
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "agriledger-orders.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      say("exported " + S.orders.length + " order(s) \u2192 agriledger-orders.csv", "good");
+    }
+
+    /* ---------- wire ---------- */
+    D.crop.addEventListener("change", function () { D.price.value = String(cropPrice()); });
+    D.moist.addEventListener("input", function () {
+      D.moistVal.textContent = Number(D.moist.value).toFixed(1) + "%";
+      updateGauge(Number(D.moist.value));
+    });
+    D.s1.addEventListener("click", publish);
+    D.s2.addEventListener("click", placeOrder);
+    D.s3.addEventListener("click", fund);
+    D.s4.addEventListener("click", telemetry);
+    D.s5.addEventListener("click", release);
+    D.run.addEventListener("click", runFlow);
+    D.reset.addEventListener("click", function () { doReset(false); });
+    D.csv.addEventListener("click", exportCsv);
+
+    D.price.value = String(cropPrice());
+    updateGauge(13);
+    say("workspace ready \u00b7 fee rate locked at 5.0%");
+    render();
+  }
+
+  /* ------------------------ CALCULATOR ------------------------ */
+  var calc = {
+    clusters: document.getElementById("cClusters"),
+    lots: document.getElementById("cLots"),
+    value: document.getElementById("cValue"),
+    oClusters: document.getElementById("oClusters"),
+    oLots: document.getElementById("oLots"),
+    oValue: document.getElementById("oValue"),
+    oGmv: document.getElementById("oGmv"),
+    oRev: document.getElementById("oRev"),
+    oAnnual: document.getElementById("oAnnual")
+  };
+
+  if (calc.clusters) {
+    var runCalc = function () {
+      var c = Number(calc.clusters.value);
+      var l = Number(calc.lots.value);
+      var v = Number(calc.value.value);
+
+      calc.oClusters.textContent = String(c);
+      calc.oLots.textContent = String(l);
+      calc.oValue.textContent = ngn(v);
+
+      var monthlyGmv = c * l * v;
+      var monthlyRev = monthlyGmv * FEE_RATE;
+
+      calc.oGmv.textContent = compact(monthlyGmv);
+      calc.oRev.textContent = compact(monthlyRev);
+      calc.oAnnual.textContent = compact(monthlyRev * 12);
+    };
+    [calc.clusters, calc.lots, calc.value].forEach(function (input) {
+      input.addEventListener("input", runCalc);
+    });
+    runCalc();
+  }
+
+  /* -------------------------- REVEAL -------------------------- */
+  var reveals = document.querySelectorAll(".reveal");
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) {
+          e.target.classList.add("in");
+          io.unobserve(e.target);
         }
-        await refresh();
       });
-
-      document.getElementById("order-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        await fetch(`${apiBase()}/orders/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            listing_id: fd.get("listing_id"),
-            buyer_name: fd.get("buyer_name"),
-            buyer_type: fd.get("buyer_type"),
-            quantity_kg: Number(fd.get("quantity_kg")),
-          }),
-        });
-        await refresh();
-      });
-
-      document.getElementById("telemetry-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        await fetch(`${apiBase()}/telemetry/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            listing_id: fd.get("listing_id"),
-            moisture_pct: Number(fd.get("moisture_pct")),
-            ambient_temp_c: fd.get("ambient_temp_c") ? Number(fd.get("ambient_temp_c")) : null,
-          }),
-        });
-        await refresh();
-      });
-
-      document.getElementById("refresh-btn").addEventListener("click", refresh);
-    </script>
-  </body>
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+    reveals.forEach(function (n) { io.observe(n); });
+  } else {
+    reveals.forEach(function (n) { n.classList.add("in"); });
+  }
+})();
+</script>
+</body>
 </html>
