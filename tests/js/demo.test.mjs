@@ -33,6 +33,8 @@ ok("row offers Fund", !!fundBtn);
 fundBtn.dispatchEvent(new A.win.MouseEvent("click", { bubbles: true }));
 await wait(240);
 ok("escrow moved to funded", /funded/.test(g("tableWrap").textContent));
+ok("funding mints a test reference", /PSK_TEST_[0-9A-F]{12}/.test(g("tableWrap").textContent), "");
+ok("the reference says it is a test", /PSK_TEST_/.test(g("tableWrap").textContent), "");
 
 const relBtn = g("tableWrap").querySelector("[data-esc='released']");
 ok("row now offers Release", !!relBtn);

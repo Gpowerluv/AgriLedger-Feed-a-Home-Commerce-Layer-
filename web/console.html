@@ -367,6 +367,16 @@
 
   var $ = function (id) { return document.getElementById(id); };
   var FEE_RATE = 0.05;
+  // mirrors api/routes/orders.py: escrow only moves forward
+  var ESCROW_FLOW = { pending: ["funded", "refunded"], funded: ["released", "refunded"], released: [], refunded: [] };
+
+  // mirrors api/payments.py: a test reference can never be mistaken for a charge
+  function testReference() {
+    var s = "";
+    var hex = "0123456789ABCDEF";
+    for (var i = 0; i < 12; i++) s += hex.charAt(Math.floor(Math.random() * 16));
+    return "PSK_TEST_" + s;
+  }
 
   /* ------------------------------------------------------------------ *
    *  state + formatting
@@ -560,7 +570,19 @@
       if (method === "PATCH" && parts[2] === "escrow") {
         var o = db.orders.filter(function (x) { return x.id === parts[1]; })[0];
         if (!o) return { status: 404, data: { detail: "Order not found" } };
-        o.escrow_status = body.escrow_status;
+        var next = body.escrow_status;
+        if (next === o.escrow_status) {
+          return { status: 409, data: { detail: "Escrow is already " + o.escrow_status } };
+        }
+        if (ESCROW_FLOW[o.escrow_status].indexOf(next) === -1) {
+          return { status: 409, data: { detail: "Cannot move escrow from " + o.escrow_status + " to " + next } };
+        }
+        // funding is the only transition that moves money, so it mints a reference
+        if (next === "funded") {
+          o.payment_reference = testReference();
+          o.payment_provider = "paystack_test";
+        }
+        o.escrow_status = next;
         return { status: 200, data: o };
       }
     }
@@ -911,7 +933,7 @@
       $("panelTitle").textContent = "Every order carries its own fee calculation and escrow state.";
       before = data.orders.length;
       rows = data.orders.filter(function (o) {
-        return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
+        return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, o.payment_reference, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
       }).map(function (o) {
         var acts = "";
         if (o.escrow_status === "pending") acts += '<button class="btn btn-line btn-sm" data-esc="funded" data-id="' + o.id + '">Fund</button>';
@@ -921,7 +943,9 @@
           "<td>" + esc(lotLabel(o.listing_id)) + "</td><td class='mono'>" + kg(o.quantity_kg) + "</td>" +
           "<td class='mono'>" + fullMoney(o.gross_amount_ngn) + "</td><td class='mono'>" + fullMoney(o.platform_fee_ngn) + "</td>" +
           "<td class='mono'>" + fullMoney(o.gross_amount_ngn - o.platform_fee_ngn) + "</td>" +
-          "<td>" + badge(o.escrow_status, o.escrow_status) + "</td><td><div class='act'>" + acts + "</div></td></tr>";
+          "<td>" + badge(o.escrow_status, o.escrow_status) +
+          (o.payment_reference ? "<div class='id' title='" + esc(o.payment_provider || "") + "'>" + esc(o.payment_reference) + "</div>" : "") +
+          "</td><td><div class='act'>" + acts + "</div></td></tr>";
       });
       if (rows.length) {
         wrap.innerHTML = "<table><thead><tr><th>ID</th><th>Buyer</th><th>Lot</th><th>Qty</th><th>Gross</th><th>Fee 5%</th><th>Net</th><th>Escrow</th><th></th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
@@ -1110,7 +1134,9 @@
   function setEscrow(id, state) {
     call("PATCH", "/orders/" + id + "/escrow", { escrow_status: state }).then(function (r) {
       if (r.status >= 400) return fail(r);
-      toast("Escrow \u2192 " + state);
+      toast(state === "funded" && r.data && r.data.payment_reference
+        ? "Funded \u00B7 " + r.data.payment_reference
+        : "Escrow \u2192 " + state);
       say("order " + short(id) + " escrow \u2192 " + state, state === "refunded" ? "bad" : "good", "escrow");
       return refresh(true);
     });
@@ -1196,12 +1222,13 @@
   function csvOfTab() {
     var head, rows;
     if (view.tab === "orders") {
-      head = ["order_id", "buyer", "buyer_type", "listing_id", "qty_kg", "gross_ngn", "fee_ngn", "net_ngn", "escrow"];
+      head = ["order_id", "buyer", "buyer_type", "listing_id", "qty_kg", "gross_ngn", "fee_ngn", "net_ngn", "escrow", "payment_reference"];
       rows = data.orders.filter(function (o) {
-        return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
+        return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, o.payment_reference, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
       }).map(function (o) {
         return [o.id, o.buyer_name, o.buyer_type, o.listing_id, o.quantity_kg, o.gross_amount_ngn,
-          o.platform_fee_ngn, (o.gross_amount_ngn - o.platform_fee_ngn).toFixed(2), o.escrow_status];
+          o.platform_fee_ngn, (o.gross_amount_ngn - o.platform_fee_ngn).toFixed(2), o.escrow_status,
+          o.payment_reference || ""];
       });
     } else if (view.tab === "lots") {
       head = ["listing_id", "crop", "farm", "qty_kg", "unit_price_ngn", "moisture_pct", "status"];

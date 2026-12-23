@@ -32,6 +32,26 @@ no network calls. It runs the real 5% fee, escrow and spoilage-risk logic in the
 | --- | --- |
 | `make run` or `uvicorn api.main:app --reload` | `GET /` investor page · `GET /console` console · `GET /docs` OpenAPI |
 
+### Escrow and the payment rail
+
+\`PATCH /orders/{id}/escrow\` only moves forward:
+
+\`\`\`
+pending → funded → released
+   ↓         ↓
+refunded  refunded        (released and refunded are final)
+\`\`\`
+
+Funding is the only transition that moves money, and it is the only one that
+calls `api/payments.py`. The default rail is **`paystack_test`**: it mints a
+reference locally, prefixed `PSK_TEST_`, so nobody ever mistakes it for a real
+charge. `PAYMENT_RAIL=paystack` selects the live rail, which **refuses** rather
+than pretending — it raises unless `PAYSTACK_SECRET_KEY` is set, and the charge
+call itself is still unimplemented on purpose. Wire
+`api/payments.py:LiveRail.charge` before taking a naira.
+
+A failed charge returns `502` and leaves the order exactly as it was.
+
 ### Test the console
 
 The console has no build step, so its tests run it instead — in jsdom, once

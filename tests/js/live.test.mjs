@@ -132,6 +132,9 @@ fundBtn.dispatchEvent(new S.win.MouseEvent("click", { bubbles: true }));
 await wait(700);
 const funded = (await api("GET", `/orders/`)).data.find((o) => o.id === order.id);
 ok("PATCH escrow reached the API", funded.escrow_status === "funded", funded.escrow_status);
+ok("the API minted a labelled reference", /^PSK_TEST_[0-9A-F]{12}$/.test(funded.payment_reference || ""), funded.payment_reference);
+ok("the reference is on screen", g("tableWrap").textContent.includes(funded.payment_reference), "");
+ok("a second fund is refused", (await api("PATCH", `/orders/${order.id}/escrow`, { escrow_status: "funded" })).status === 409, "409");
 
 /* ------------------------------------------------- verification, end to end */
 tab("farms");
