@@ -35,6 +35,10 @@ jobs:
         working-directory: tests/js
         run: node demo.test.mjs
 
+      - name: Workspace suite
+        working-directory: tests/js
+        run: node workspace.test.mjs
+
       - name: Start the API
         run: |
           uvicorn api.main:app --host 127.0.0.1 --port 8010 --log-level warning &

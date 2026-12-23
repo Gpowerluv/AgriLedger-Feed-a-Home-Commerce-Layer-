@@ -83,6 +83,9 @@ def test_console_mirrors_the_api_fee_and_risk_rules() -> None:
     assert 'pending: ["funded", "refunded"]' in html
     assert 'released: [], refunded: []' in html
     assert '"PSK_TEST_"' in html
+    # cluster workspaces: the ledger is scoped by (state, cluster_area)
+    assert 'id="wsSelect"' in html and 'id="scopeBar"' in html
+    assert "function applyScope()" in html and "function listClusters()" in html
     # same thresholds as api/routes/telemetry.py
     assert "pct >= 20" in html and "pct >= 15" in html
     # same escrow state machine

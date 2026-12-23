@@ -109,6 +109,16 @@
   .panel{background:#fff; border:1px solid var(--line); border-radius:0 10px 10px 10px; overflow:hidden}
   .panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line-2); flex-wrap:wrap}
   .panel-head .t{font-size:12px; color:var(--muted)}
+  .field-inline.ws select{font-family:var(--mono); font-size:11px; letter-spacing:.02em; background:#fff; color:var(--ink);
+    border:1px solid var(--line); border-radius:5px; padding:5px 8px; max-width:190px; outline:none; cursor:pointer}
+  .field-inline.ws select:focus{border-color:var(--leaf); box-shadow:0 0 0 3px rgba(31,122,70,.12)}
+  .scope-bar{display:flex; align-items:center; gap:10px; margin:0 0 14px; padding:9px 14px; border-radius:8px;
+    background:#F2F8EE; border:1px solid #CFE4C2; font-size:12.5px; color:#20452F}
+  .scope-bar[hidden]{display:none}
+  .scope-bar .dot{width:7px;height:7px;border-radius:50%;background:var(--leaf);flex:none}
+  .scope-bar b{font-weight:700}
+  .scope-bar .muted{color:#5E7A66}
+  .scope-bar .btn{margin-left:auto}
   .search input{font-family:var(--sans); font-size:12.5px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; width:170px; outline:none; color:var(--ink); background:#fff}
   .search input:focus{border-color:var(--leaf); box-shadow:0 0 0 3px rgba(31,122,70,.12)}
   .verify{background:#fff; border:1px solid var(--line); border-radius:5px; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:4px 8px; cursor:pointer; color:var(--ink-2)}
@@ -185,6 +195,10 @@
   </div>
   <div class="spacer"></div>
   <div class="conn">
+    <label class="field-inline ws" for="wsSelect">
+      <span>cluster</span>
+      <select id="wsSelect" aria-label="Workspace cluster"></select>
+    </label>
     <span class="pill demo" id="statusPill"><i></i> demo data</span>
     <label class="field-inline" for="apiBase">
       <span>api</span>
@@ -210,6 +224,13 @@
   <span class="divider"></span>
   <button class="btn btn-danger" id="resetDataBtn" type="button">Reset data</button>
   <span class="hint" id="stripHint">Runs entirely in your browser — the same fee and risk rules as the API.</span>
+</div>
+
+<div class="scope-bar" id="scopeBar" hidden>
+  <span class="dot"></span>
+  <span>Scoped to <b id="scopeName">a cluster</b> &mdash; every figure and table below is computed for this cluster only.
+    <span class="muted" id="scopeCounts"></span></span>
+  <button class="btn btn-line btn-sm" id="scopeClear" type="button">Show all clusters</button>
 </div>
 
 <main class="grid">
@@ -383,8 +404,76 @@
    * ------------------------------------------------------------------ */
   var MODE = "demo";                 // "demo" | "live"
   var BASE = "";
-  var view = { tab: "orders" };
+  var view = { tab: "orders", ws: "all" };   // ws: "all" | "Edo|Benin City"
+  // raw is everything the API returned; data is the cluster currently in view.
+  var raw = { farms: [], listings: [], orders: [], telemetry: [], summary: null };
   var data = { farms: [], listings: [], orders: [], telemetry: [], summary: null };
+
+  /* ---------------------------------------------------------- workspaces
+     A cluster is the (state, cluster_area) pair a co-operative sits in, which
+     the farm record already carries. Scoping is a view over the ledger the API
+     returned, not tenancy — the console says so rather than implying otherwise. */
+
+  function wsKey(f) { return (f.location_state || "?") + "|" + (f.cluster_area || "?"); }
+
+  function wsLabel(key) {
+    if (key === "all") return "All clusters";
+    var parts = key.split("|");
+    return parts[1] + ", " + parts[0];
+  }
+
+  function listClusters() {
+    var seen = {}, out = [];
+    raw.farms.forEach(function (f) {
+      var k = wsKey(f);
+      if (!seen[k]) { seen[k] = { key: k, label: wsLabel(k), farms: 0 }; out.push(seen[k]); }
+      seen[k].farms += 1;
+    });
+    out.sort(function (a, b) { return a.label < b.label ? -1 : 1; });
+    return out;
+  }
+
+  /* Mirrors api/routes/analytics.py so a scoped total is the same arithmetic
+     the server would have done over this subset. */
+  function summarise(farms, listings, orders) {
+    var avail = 0, spoiled = 0;
+    listings.forEach(function (l) {
+      if (l.status === "available") avail += l.quantity_kg;
+      if (l.status === "spoiled") spoiled += 1;
+    });
+    var gross = 0, fee = 0;
+    orders.forEach(function (o) { gross += o.gross_amount_ngn; fee += o.platform_fee_ngn; });
+    return {
+      total_farms: farms.length, total_listings: listings.length,
+      available_kg: Math.round(avail * 100) / 100, spoiled_lots: spoiled,
+      total_orders: orders.length,
+      gross_gmv_ngn: Math.round(gross * 100) / 100, platform_revenue_ngn: Math.round(fee * 100) / 100
+    };
+  }
+
+  function applyScope() {
+    if (view.ws === "all") {
+      data = { farms: raw.farms, listings: raw.listings, orders: raw.orders,
+               telemetry: raw.telemetry, summary: raw.summary };
+      return;
+    }
+    var farmIds = {};
+    var farms = raw.farms.filter(function (f) {
+      if (wsKey(f) !== view.ws) return false;
+      farmIds[f.id] = 1;
+      return true;
+    });
+    var lotIds = {};
+    var listings = raw.listings.filter(function (l) {
+      if (!farmIds[l.farm_id]) return false;
+      lotIds[l.id] = 1;
+      return true;
+    });
+    var orders = raw.orders.filter(function (o) { return lotIds[o.listing_id]; });
+    var telemetry = raw.telemetry.filter(function (t) { return lotIds[t.listing_id]; });
+    data = { farms: farms, listings: listings, orders: orders, telemetry: telemetry,
+             summary: summarise(farms, listings, orders) };
+  }
 
   function money(v) {
     var n = Number(v) || 0;
@@ -456,7 +545,7 @@
   function saveDb() {
     if (MODE !== "demo") return;
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, db: db, seq: seq }));
+      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, db: db, seq: seq, ws: view.ws }));
     } catch (e) { /* private mode or quota — the console still works in memory */ }
   }
 
@@ -471,6 +560,7 @@
           !Array.isArray(d.orders) || !Array.isArray(d.telemetry)) return false;
       db = d;
       seq = Number(parsed.seq) || 0;
+      if (typeof parsed.ws === "string") view.ws = parsed.ws;
       return true;
     } catch (e) { return false; }
   }
@@ -856,6 +946,53 @@
   }
   function badge(kind, text) { return '<span class="badge b-' + esc(kind) + '">' + esc(text) + "</span>"; }
 
+  function renderWs() {
+    var sel = $("wsSelect");
+    var clusters = listClusters();
+    var keys = clusters.map(function (c) { return c.key; });
+
+    // a workspace can disappear (last co-op removed, or a live API changed)
+    if (view.ws !== "all" && keys.indexOf(view.ws) === -1) {
+      view.ws = "all";
+      say("that cluster is no longer in the ledger \u2014 showing all clusters", "warn", "workspace");
+    }
+
+    var opts = ['<option value="all">All clusters (' + raw.farms.length + ' co-ops)</option>'];
+    clusters.forEach(function (c) {
+      opts.push('<option value="' + esc(c.key) + '">' + esc(c.label) + " \u00B7 " + c.farms + "</option>");
+    });
+    var built = opts.join("");
+    if (sel.getAttribute("data-built") !== built) {
+      sel.innerHTML = built;
+      sel.setAttribute("data-built", built);
+    }
+    sel.value = view.ws;
+
+    var bar = $("scopeBar");
+    if (view.ws === "all") {
+      bar.hidden = true;
+    } else {
+      bar.hidden = false;
+      $("scopeName").textContent = wsLabel(view.ws);
+      $("scopeCounts").textContent = "\u00B7 " + data.farms.length + " co-op" + (data.farms.length === 1 ? "" : "s") +
+        ", " + data.listings.length + " lot" + (data.listings.length === 1 ? "" : "s") +
+        ", " + data.orders.length + " order" + (data.orders.length === 1 ? "" : "s");
+    }
+  }
+
+  function setWorkspace(key) {
+    view.ws = key;
+    if (key !== "all") {
+      // a co-op registered while scoped belongs to the cluster you are in
+      var parts = key.split("|");
+      $("fState").value = parts[0];
+      $("fArea").value = parts[1];
+    }
+    say("workspace \u2192 " + wsLabel(key), "good", "workspace");
+    render();
+    saveDb();
+  }
+
   function renderKpis() {
     var s = data.summary || {};
     var avail = s.available_kg || 0;
@@ -1010,6 +1147,8 @@
   }
 
   function render() {
+    applyScope();
+    renderWs();
     renderKpis();
     renderSelects();
     renderTable();
@@ -1028,23 +1167,23 @@
     var summaryIdx = jobs.length - 1;
     return Promise.all(jobs).then(function (res) {
       var ok = true;
-      if (res[0].status === 200 && Array.isArray(res[0].data)) data.farms = res[0].data; else ok = false;
-      if (res[1].status === 200 && Array.isArray(res[1].data)) data.listings = res[1].data; else ok = false;
-      if (res[2].status === 200 && Array.isArray(res[2].data)) data.orders = res[2].data; else ok = false;
+      if (res[0].status === 200 && Array.isArray(res[0].data)) raw.farms = res[0].data; else ok = false;
+      if (res[1].status === 200 && Array.isArray(res[1].data)) raw.listings = res[1].data; else ok = false;
+      if (res[2].status === 200 && Array.isArray(res[2].data)) raw.orders = res[2].data; else ok = false;
       if (teleIdx >= 0 && res[teleIdx].status === 200 && Array.isArray(res[teleIdx].data)) {
-        data.telemetry = res[teleIdx].data;
-      } else if (MODE === "live" && data.telemetry.length) {
+        raw.telemetry = res[teleIdx].data;
+      } else if (MODE === "live" && raw.telemetry.length) {
         // telemetry readings belong to the demo store; never show them as live
-        data.telemetry = [];
+        raw.telemetry = [];
       }
-      if (res[summaryIdx].status === 200 && res[summaryIdx].data) data.summary = res[summaryIdx].data; else ok = false;
+      if (res[summaryIdx].status === 200 && res[summaryIdx].data) raw.summary = res[summaryIdx].data; else ok = false;
       if (!ok && MODE === "live") status("off", "api error");
       else if (MODE === "live") status("live", "live api");
       saveDb();
       render();
       if (!quiet) {
-        say("loaded " + data.farms.length + " farms, " + data.listings.length + " lots, " +
-            data.orders.length + " orders", "good", "sync");
+        say("loaded " + raw.farms.length + " farms, " + raw.listings.length + " lots, " +
+            raw.orders.length + " orders", "good", "sync");
       }
       return ok;
     });
@@ -1156,25 +1295,39 @@
     });
   }
 
+  /* Each seed lands in a different cluster, so a second click shows what the
+     workspace switcher is for: the ledger splits by cluster, not by guesswork. */
+  var SEED_PLAN = [
+    { name: "Oka Cluster Co-op", state: "Edo", area: "Benin City", crop: "Cassava",
+      kg: 500, price: 350, buyer: "Benin Cold Hub", order: 200, phone: "+2348000000001" },
+    { name: "Irele Growers Co-op", state: "Ondo", area: "Irele", crop: "Yam",
+      kg: 420, price: 410, buyer: "Ondo Fresh Hub", order: 150, phone: "+2348000000002" },
+    { name: "Ekpoma Tomato Union", state: "Edo", area: "Ekpoma", crop: "Tomato",
+      kg: 300, price: 480, buyer: "Ekpoma Market Union", order: 120, phone: "+2348000000003" }
+  ];
+
   function seed() {
+    var plan = SEED_PLAN[raw.farms.length % SEED_PLAN.length];
     var chain = call("POST", "/farms/", {
-      name: "Oka Cluster Co-op", location_state: "Edo", cluster_area: "Benin City", contact_phone: "+2348000000001"
+      name: plan.name, location_state: plan.state, cluster_area: plan.area, contact_phone: plan.phone
     }).then(function (r) {
       if (r.status >= 400) return Promise.reject(r);
       return call("POST", "/listings/", {
-        farm_id: r.data.id, crop_type: "Cassava", quantity_kg: 500, unit_price_ngn: 350, moisture_pct: 13
+        farm_id: r.data.id, crop_type: plan.crop, quantity_kg: plan.kg,
+        unit_price_ngn: plan.price, moisture_pct: 13
       });
     }).then(function (r) {
       if (r.status >= 400) return Promise.reject(r);
       return call("POST", "/orders/", {
-        listing_id: r.data.id, buyer_name: "Benin Cold Hub", buyer_type: "cold_hub", quantity_kg: 200
+        listing_id: r.data.id, buyer_name: plan.buyer, buyer_type: "cold_hub", quantity_kg: plan.order
       });
     });
 
     chain.then(function (r) {
       if (r.status >= 400) return fail(r);
       toast("Demo trade created · " + fullMoney(r.data.gross_amount_ngn));
-      say("seeded a trade: 500 kg cassava \u2192 200 kg order", "good", "seed");
+      say("seeded " + plan.crop + " in " + plan.area + ", " + plan.state + ": " + plan.kg +
+          " kg \u2192 " + plan.order + " kg order", "good", "seed");
       return refresh(true);
     }).catch(fail);
   }
@@ -1183,8 +1336,9 @@
     return {
       mode: MODE, base: MODE === "live" ? BASE : "demo",
       generated_at: new Date().toISOString(),
-      summary: data.summary, farms: data.farms, listings: data.listings,
-      orders: data.orders, telemetry: data.telemetry
+      workspace: { scope: view.ws, label: wsLabel(view.ws) },
+      summary: raw.summary, farms: raw.farms, listings: raw.listings,
+      orders: raw.orders, telemetry: raw.telemetry
     };
   }
 
@@ -1369,6 +1523,9 @@
 
   $("filterBox").addEventListener("input", function () { renderTable(); });
 
+  $("wsSelect").addEventListener("change", function () { setWorkspace($("wsSelect").value); });
+  $("scopeClear").addEventListener("click", function () { setWorkspace("all"); });
+
   $("resetDataBtn").addEventListener("click", function () {
     if (MODE === "live") { toast("Reset only clears the demo store", true); return; }
     clearDb();
@@ -1403,6 +1560,9 @@
   refresh(true).then(function () {
     // An empty console shows nothing of what it can do — seed one trade so the
     // charts and tables have something real in them from the first second.
+    if (restored && view.ws !== "all") {
+      say("workspace restored: " + wsLabel(view.ws), "good", "workspace");
+    }
     if (restored && (db.farms.length || db.orders.length)) {
       say("picked up where you left off \u2014 " + db.farms.length + " farms, " + db.orders.length + " orders", "good", "restore");
       return;
