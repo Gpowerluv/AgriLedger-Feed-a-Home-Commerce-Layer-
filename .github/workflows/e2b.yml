@@ -10,6 +10,7 @@ name: e2b
 #     Name:  E2B_API_KEY
 #     Value: your full-access secret — it starts with "e2b_" and is shown once.
 #            A key ID (k_...) will not work.
+#   Direct link: https://github.com/<owner>/<repo>/settings/secrets/actions/new
 
 on:
   workflow_dispatch:
@@ -34,7 +35,22 @@ jobs:
           E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
         run: |
           if [ -z "${E2B_API_KEY}" ]; then
-            echo "::error title=E2B_API_KEY secret missing::Add it under Settings -> Secrets and variables -> Actions. The secret starts with e2b_; a key ID will not work."
+            echo "::error title=E2B_API_KEY secret missing::Add a repository secret named E2B_API_KEY at https://github.com/${{ github.repository }}/settings/secrets/actions/new — the value is the full-access key starting with e2b_. A key ID will not work."
+            {
+              echo "### E2B_API_KEY is not configured"
+              echo ""
+              echo "Nothing is wrong with the workflow or the code — this run stopped before"
+              echo "creating a sandbox because the secret is missing."
+              echo ""
+              echo "**[Add the repository secret](https://github.com/${{ github.repository }}/settings/secrets/actions/new)**"
+              echo ""
+              echo "| Field | Value |"
+              echo "| --- | --- |"
+              echo "| Name | \`E2B_API_KEY\` |"
+              echo "| Secret | the full-access key starting with \`e2b_\` (shown only once) |"
+              echo ""
+              echo "A key ID will not work. Then re-run this workflow."
+            } >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
           echo "E2B_API_KEY secret is present. Value is never printed."
@@ -45,4 +61,15 @@ jobs:
       - name: Create a sandbox and run a command in it
         env:
           E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
-        run: python scripts/e2b_hello.py
+        run: |
+          set +e
+          python scripts/e2b_hello.py 2>&1 | tee e2b-output.log
+          code=${PIPESTATUS[0]}
+          {
+            echo "### E2B sandbox run"
+            echo ""
+            echo '```text'
+            cat e2b-output.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
