@@ -37,7 +37,20 @@ const api = async (method, path, body) => {
 const farmCount = async () => (await api("GET", "/farms/")).data.length;
 const orderCount = async () => (await api("GET", "/orders/")).data.length;
 const summary = async () => (await api("GET", "/analytics/summary")).data;
-const money = (n) => "₦" + Math.round(n).toLocaleString("en-US");
+
+/* Mirror of the console's money() so a KPI string can be compared exactly. */
+const money = (v) => {
+  const n = Number(v) || 0;
+  if (Math.abs(n) >= 1e6) return "₦" + (n / 1e6).toFixed(1) + "m";
+  if (Math.abs(n) >= 1e4) return "₦" + Math.round(n / 1e3) + "k";
+  return "₦" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
+};
+
+/* Names carry a token so the suite is idempotent: run it twice against the same
+   warm server and it must still tell you the truth, not match last run's rows. */
+const TOKEN = Date.now().toString(36).slice(-5).toUpperCase();
+const FARM_NAME = `Live Co-op ${TOKEN}`;
+const BUYER = `Live Cold Hub ${TOKEN}`;
 
 const S = boot({ injectFetch: true });
 const { txt, g, click, submit, tab, wait, doc } = S;
@@ -67,14 +80,14 @@ ok("no demo telemetry leaks into live", !/23\.0%/.test(g("tableWrap").textConten
 
 /* ---------------------------------------------------- register a co-op live */
 tab("orders");
-g("fName").value = "Live Test Co-op";
+g("fName").value = FARM_NAME;
 g("fState").value = "Ondo";
 g("fArea").value = "Irele";
 g("fPhone").value = "+2348000000077";
 submit("farmForm");
 await wait(700);
 ok("farm reaches the API", (await farmCount()) === farmsBefore + 1, `${farmsBefore} → ${await farmCount()}`);
-const farm = (await api("GET", "/farms/")).data.find((f) => f.name === "Live Test Co-op");
+const farm = (await api("GET", "/farms/")).data.find((f) => f.name === FARM_NAME);
 ok("farm fields survived the wire", !!farm && farm.location_state === "Ondo" && farm.verified === false, farm && farm.cluster_area);
 
 /* ------------------------------------------------------- publish a lot live */
@@ -92,7 +105,7 @@ ok("lot is priced as typed", !!listing && listing.unit_price_ngn === 480, listin
 /* ---------------------------------------------------------- place an order */
 const gmvBefore = (await summary()).gross_gmv_ngn;
 g("oListing").value = listing.id;
-g("oBuyer").value = "Live Cold Hub";
+g("oBuyer").value = BUYER;
 g("oType").value = "cold_hub";
 g("oKg").value = "150";
 submit("orderForm");
@@ -104,10 +117,13 @@ ok("API fee is 5% of gross", !!order && order.platform_fee_ngn === 150 * 480 * 0
 ok("API order starts pending", !!order && order.escrow_status === "pending", order && order.escrow_status);
 
 const after = await summary();
-ok("server GMV grew by the order", Math.round(after.gross_gmv_ngn - gmvBefore) === 72000, `${gmvBefore} → ${after.gross_gmv_ngn}`);
-ok("console GMV matches the server", /72/.test(txt("kGmv")), `${txt("kGmv")} vs ${money(after.gross_gmv_ngn)}`);
-ok("console fee matches the server", /3,600|3\.6/.test(txt("kFee")), txt("kFee"));
-ok("orders table shows the new order", /Live Cold Hub/.test(g("tableWrap").textContent), "");
+ok("server GMV grew by this order",
+  Math.round(after.gross_gmv_ngn - gmvBefore) === Math.round(order.gross_amount_ngn),
+  `+${Math.round(after.gross_gmv_ngn - gmvBefore)} vs order ${Math.round(order.gross_amount_ngn)}`);
+ok("console GMV matches the server", txt("kGmv") === money(after.gross_gmv_ngn), `${txt("kGmv")} vs ${money(after.gross_gmv_ngn)}`);
+ok("console fee matches the server", txt("kFee") === money(after.platform_revenue_ngn), `${txt("kFee")} vs ${money(after.platform_revenue_ngn)}`);
+ok("console kg matches the server", txt("kKg") === after.available_kg.toLocaleString("en-NG", { maximumFractionDigits: 1 }) + " kg", txt("kKg"));
+ok("orders table shows the new order", g("tableWrap").textContent.includes(BUYER), "");
 
 /* --------------------------------------------------- escrow, end to end */
 const fundBtn = g("tableWrap").querySelector("[data-esc='funded']");
@@ -120,8 +136,8 @@ ok("PATCH escrow reached the API", funded.escrow_status === "funded", funded.esc
 /* ------------------------------------------------- verification, end to end */
 tab("farms");
 await wait(80);
-const vbtn = [...g("tableWrap").querySelectorAll("[data-verify]")]
-  .find((b) => b.getAttribute("data-to") === "true");
+const vbtn = g("tableWrap").querySelector(`[data-verify="${farm.id}"]`);
+ok("the Verify button belongs to our farm", !!vbtn && vbtn.getAttribute("data-to") === "true", vbtn && vbtn.textContent);
 ok("live farm row offers Verify", !!vbtn);
 vbtn.dispatchEvent(new S.win.MouseEvent("click", { bubbles: true }));
 await wait(700);
@@ -129,6 +145,7 @@ const verified = (await api("GET", `/farms/${farm.id}`)).data;
 ok("PATCH verification reached the API", verified.verified === true, verified.verified);
 
 /* ------------------------------------------- rejection paths over the wire */
+g("oListing").value = listing.id;
 g("oKg").value = "999999";
 submit("orderForm");
 await wait(700);
