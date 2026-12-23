@@ -32,6 +32,22 @@ no network calls. It runs the real 5% fee, escrow and spoilage-risk logic in the
 | --- | --- |
 | `make run` or `uvicorn api.main:app --reload` | `GET /` investor page · `GET /console` console · `GET /docs` OpenAPI |
 
+### Cluster workspaces
+
+The console runs one workspace per cluster, where a cluster is the
+`(location_state, cluster_area)` pair a co-operative sits in. The selector in the
+top bar scopes **the whole console** — KPI strip, charts, all four tables, the
+order and telemetry pickers, and the farm form's defaults — to that cluster, and
+the banner says so while it is on.
+
+Scope is a view over the ledger the API already returned, **not tenancy**: there
+is no auth and no per-tenant database, so the console says "scoped to" rather
+than implying isolation. `Export JSON` always carries every cluster and records
+which scope was on screen, and the scope survives a reload.
+
+`Seed a demo trade` cycles through Benin City (Edo), Irele (Ondo) and Ekpoma
+(Edo), so a second click shows the switcher doing its job.
+
 ### Escrow and the payment rail
 
 \`PATCH /orders/{id}/escrow\` only moves forward:
@@ -59,8 +75,9 @@ against the in-browser demo store and once against a real API over HTTP.
 
 ```bash
 cd tests/js && npm ci
-npm run test:demo                          # 47 checks, no server needed
-BASE_URL=http://127.0.0.1:8010 npm run test:live   # 24 checks against a live API
+npm run test:demo                          # 49 checks, no server needed
+npm run test:workspace                     # 35 checks, cluster switching
+BASE_URL=http://127.0.0.1:8010 npm run test:live   # 37 checks against a live API
 ```
 
 The live suite is what proves the operator path end to end: registering a co-op,

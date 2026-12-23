@@ -154,6 +154,43 @@ submit("orderForm");
 await wait(700);
 ok("oversized order is refused by the API", /exceeds/i.test(g("log").textContent), g("log").lastChild.textContent.slice(0, 46));
 
+/* ----------------------------------------- the switcher, over live evidence */
+const allFarms = (await api("GET", "/farms/")).data;
+const allListings = (await api("GET", "/listings/")).data;
+const allOrders = (await api("GET", "/orders/")).data;
+const keyOf = (f) => `${f.location_state}|${f.cluster_area}`;
+const scopedFarmIds = new Set(allFarms.filter((f) => keyOf(f) === "Ondo|Irele").map((f) => f.id));
+const scopedLotIds = new Set(allListings.filter((l) => scopedFarmIds.has(l.farm_id)).map((l) => l.id));
+const scopedOrders = allOrders.filter((o) => scopedLotIds.has(o.listing_id));
+const scopedGmv = scopedOrders.reduce((a, o) => a + o.gross_amount_ngn, 0);
+const plural = (n, one, many) => n + " " + (n === 1 ? one : many);   // the banner singularises
+const expectedLabel = plural(scopedFarmIds.size, "co-op", "co-ops") + ", " +
+  plural(scopedLotIds.size, "lot", "lots") + ", " + plural(scopedOrders.length, "order", "orders");
+
+g("wsSelect").value = "Ondo|Irele";
+g("wsSelect").dispatchEvent(new S.win.Event("change", { bubbles: true }));
+await wait(200);
+
+ok("live cluster appears in the switcher", /Irele, Ondo/.test(g("wsSelect").textContent), g("wsSelect").textContent.replace(/\s+/g, " ").slice(0, 60));
+ok("live scope counts match the API subset", txt("scopeCounts").includes(expectedLabel), `${txt("scopeCounts")} vs ${expectedLabel}`);
+ok("live scoped farms match the API", txt("kFarms") === String(scopedFarmIds.size), `${txt("kFarms")} vs ${scopedFarmIds.size}`);
+ok("live scoped orders match the API", txt("kOrders") === String(scopedOrders.length), `${txt("kOrders")} vs ${scopedOrders.length}`);
+ok("live scoped GMV matches the API", txt("kGmv") === money(scopedGmv), `${txt("kGmv")} vs ${money(scopedGmv)}`);
+tab("orders");                     // the verify step above left us on the farms tab
+await wait(80);
+{
+  // every order this suite ever writes lands in Ondo/Irele, so scoping to it
+  // must not hide a single row of the ledger
+  const visible = g("tableWrap").textContent;
+  ok("scoping hides nothing that belongs here", scopedOrders.length === allOrders.length,
+    `${scopedOrders.length} of ${allOrders.length} orders in scope`);
+  ok("the scoped rows are rendered", visible.includes(BUYER), BUYER);
+}
+
+click("scopeClear");
+await wait(200);
+ok("clearing shows every cluster again", txt("kFarms") === String(allFarms.length), `${txt("kFarms")} vs ${allFarms.length}`);
+
 /* ------------------------------------------------------------- back to demo */
 click("demoBtn");
 await wait(300);
