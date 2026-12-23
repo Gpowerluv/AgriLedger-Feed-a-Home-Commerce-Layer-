@@ -6,12 +6,22 @@ from pydantic import BaseModel
 
 from api.db import store
 from api.models import Order, OrderCreate
+from api.payments import RailError, get_rail
 
 router = APIRouter()
 
 
 class EscrowUpdate(BaseModel):
     escrow_status: Literal["pending", "funded", "released", "refunded"]
+
+
+# Escrow only moves forward. Anything else is a support ticket, not a PATCH.
+ALLOWED_TRANSITIONS: dict[str, set[str]] = {
+    "pending": {"funded", "refunded"},
+    "funded": {"released", "refunded"},
+    "released": set(),
+    "refunded": set(),
+}
 
 
 @router.get("/", response_model=list[Order])
@@ -50,5 +60,30 @@ def update_escrow_status(order_id: UUID, payload: EscrowUpdate) -> Order:
     order = store.orders.get(order_id)
     if not order:
         raise HTTPException(status_code=404, detail="Order not found")
+
+    if payload.escrow_status == order.escrow_status:
+        raise HTTPException(status_code=409, detail=f"Escrow is already {order.escrow_status}")
+
+    allowed = ALLOWED_TRANSITIONS[order.escrow_status]
+    if payload.escrow_status not in allowed:
+        raise HTTPException(
+            status_code=409,
+            detail=f"Cannot move escrow from {order.escrow_status} to {payload.escrow_status}",
+        )
+
+    # Funding is the only transition that moves money, so it is the only one
+    # that touches the rail.
+    if payload.escrow_status == "funded":
+        try:
+            intent = get_rail().charge(
+                order_id=order.id,
+                amount_ngn=order.gross_amount_ngn,
+                buyer_name=order.buyer_name,
+            )
+        except RailError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+        order.payment_reference = intent.reference
+        order.payment_provider = intent.provider
+
     order.escrow_status = payload.escrow_status
     return order

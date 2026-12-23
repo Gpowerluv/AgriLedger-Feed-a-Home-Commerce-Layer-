@@ -79,6 +79,10 @@ def test_console_mirrors_the_api_fee_and_risk_rules() -> None:
     html = CONSOLE.read_text(encoding="utf-8")
 
     assert "FEE_RATE = 0.05" in html
+    # escrow state machine and the labelled test reference, mirrored from the API
+    assert 'pending: ["funded", "refunded"]' in html
+    assert 'released: [], refunded: []' in html
+    assert '"PSK_TEST_"' in html
     # same thresholds as api/routes/telemetry.py
     assert "pct >= 20" in html and "pct >= 15" in html
     # same escrow state machine

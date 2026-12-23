@@ -41,6 +41,9 @@ class Order(OrderCreate):
     gross_amount_ngn: float
     platform_fee_ngn: float
     escrow_status: Literal["pending", "funded", "released", "refunded"] = "pending"
+    # set when the rail funds the escrow, so a buyer's payment can be traced
+    payment_reference: str | None = None
+    payment_provider: str | None = None
 
 
 class TelemetryReading(BaseModel):
