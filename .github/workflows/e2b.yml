@@ -1,0 +1,48 @@
+name: e2b
+
+# Runs the E2B example on a GitHub-hosted runner, which has unrestricted
+# outbound network access (sandboxed dev environments often block api.e2b.app).
+#
+# Manual-only on purpose: every run creates a real sandbox and consumes credits.
+#
+# One-time setup:
+#   Settings -> Secrets and variables -> Actions -> New repository secret
+#     Name:  E2B_API_KEY
+#     Value: your full-access secret — it starts with "e2b_" and is shown once.
+#            A key ID (k_...) will not work.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    name: echo inside a new sandbox
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the E2B_API_KEY secret is configured
+        env:
+          E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
+        run: |
+          if [ -z "${E2B_API_KEY}" ]; then
+            echo "::error title=E2B_API_KEY secret missing::Add it under Settings -> Secrets and variables -> Actions. The secret starts with e2b_; a key ID will not work."
+            exit 1
+          fi
+          echo "E2B_API_KEY secret is present. Value is never printed."
+
+      - name: Install the E2B SDK
+        run: pip install -r requirements-e2b.txt
+
+      - name: Create a sandbox and run a command in it
+        env:
+          E2B_API_KEY: ${{ secrets.E2B_API_KEY }}
+        run: python scripts/e2b_hello.py

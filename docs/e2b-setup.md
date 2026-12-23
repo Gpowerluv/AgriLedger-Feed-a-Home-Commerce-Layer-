@@ -36,6 +36,20 @@ It creates a sandbox with the default template and default timeout, prints the
 the exit code. The sandbox is **not** killed — it expires on its own default
 timeout.
 
+## Run it in CI (recommended if your machine or sandbox blocks api.e2b.app)
+
+The `e2b` workflow (`.github/workflows/e2b.yml`) runs the example on a GitHub-hosted
+runner, which has unrestricted egress.
+
+1. Add the secret: **Settings → Secrets and variables → Actions → New repository secret**
+   - Name: `E2B_API_KEY`
+   - Value: your `e2b_...` secret
+2. **Actions → e2b → Run workflow**
+3. Read the sandbox ID and command output from the job log.
+
+The workflow is manual-only so it never spins up a sandbox on every push, and it
+fails with a clear message if the secret is missing.
+
 ## Security
 
 - `.env` is gitignored. Never commit it, paste the key into chat, or log it.

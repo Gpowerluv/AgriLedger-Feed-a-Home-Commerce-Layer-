@@ -10,7 +10,6 @@ on:
   push:
     branches:
       - main
-      - "arena/a27ce2d7-agriledger-feed-a-home-commerc"
   workflow_dispatch:
 
 permissions:
