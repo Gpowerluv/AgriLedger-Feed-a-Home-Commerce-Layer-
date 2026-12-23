@@ -53,6 +53,46 @@ def test_api_card_heading_states_the_real_count() -> None:
     assert heading in html, f"landing page should claim '{heading}'"
 
 
+CONSOLE = ROOT / "web" / "console.html"
+
+
+def test_console_is_a_working_operator_surface() -> None:
+    """The console must offer real controls and graphics, not just forms."""
+    html = CONSOLE.read_text(encoding="utf-8")
+
+    assert html.count("<canvas") == 3, "expected the bar, donut and gauge canvases"
+    for canvas_id in ("cvBars", "cvDonut", "cvGauge"):
+        assert f'id="{canvas_id}"' in html
+
+    # bulk actions and exports exist and are wired
+    for control in ("refreshBtn", "healthBtn", "seedBtn", "fundAllBtn",
+                    "releaseAllBtn", "exportBtn", "copyBtn", "clearBtn", "tabExport"):
+        assert f'id="{control}"' in html, f"missing control: {control}"
+
+    # four tables behind tabs
+    for tab in ("orders", "lots", "farms", "telemetry"):
+        assert f'data-tab="{tab}"' in html, f"missing tab: {tab}"
+
+
+def test_console_mirrors_the_api_fee_and_risk_rules() -> None:
+    """Demo mode must not invent different economics from the service."""
+    html = CONSOLE.read_text(encoding="utf-8")
+
+    assert "FEE_RATE = 0.05" in html
+    # same thresholds as api/routes/telemetry.py
+    assert "pct >= 20" in html and "pct >= 15" in html
+    # same escrow state machine
+    for state in ("pending", "funded", "released", "refunded"):
+        assert state in html
+
+
+def test_console_has_no_external_dependencies() -> None:
+    """It has to run from a static host with no network."""
+    html = CONSOLE.read_text(encoding="utf-8")
+    external = re.findall(r'(?:src|href)="(https?://[^"]+)"', html)
+    assert not external, f"external asset referenced: {external}"
+
+
 def test_contact_address_is_not_a_literal_in_served_html() -> None:
     """The address is assembled at runtime; it must not appear in the source."""
     for page in (INDEX, PILOT_PACK):
