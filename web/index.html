@@ -1375,17 +1375,22 @@
       var from = { gmv: shown.gmv, fee: shown.fee, net: shown.net, pct: shown.pct, stock: shown.stock };
       var id = ++animId;
       var dur = REDUCE ? 0 : 520;
-      var t0 = _now();
+      // Start the clock on the first frame's own timestamp. Mixing performance.now()
+      // with the rAF timestamp can put t0 ahead of t, which sends progress negative
+      // and turns the ease into a huge negative number (a stock readout of -2,431 kg).
+      var t0 = null;
 
       function frame(t) {
         if (id !== animId) return;
-        var p = dur > 0 ? Math.min(1, (t - t0) / dur) : 1;
+        if (t0 === null) t0 = t;
+        var p = dur > 0 ? (t - t0) / dur : 1;
+        p = p < 0 ? 0 : (p > 1 ? 1 : p);
         var e = 1 - Math.pow(1 - p, 3);
         shown.gmv = from.gmv + (target.gmv - from.gmv) * e;
         shown.fee = from.fee + (target.fee - from.fee) * e;
         shown.net = from.net + (target.net - from.net) * e;
         shown.pct = from.pct + (target.pct - from.pct) * e;
-        shown.stock = from.stock + (target.stock - from.stock) * e;
+        shown.stock = Math.max(0, from.stock + (target.stock - from.stock) * e);
         paint();
         if (p < 1) raf(frame);
         else { shown.gmv = target.gmv; shown.fee = target.fee; shown.net = target.net; shown.pct = target.pct; shown.stock = target.stock; paint(); }
