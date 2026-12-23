@@ -102,6 +102,18 @@ def test_console_persists_and_filters() -> None:
     assert 'id="resetDataBtn"' in html
 
 
+def test_console_suite_is_wired_into_ci() -> None:
+    """The jsdom suite ships with the repo and CI actually runs it."""
+    root = Path(__file__).resolve().parent.parent
+    for rel in ("tests/js/harness.mjs", "tests/js/demo.test.mjs",
+                "tests/js/live.test.mjs", "tests/js/package-lock.json"):
+        assert (root / rel).is_file(), rel
+    workflow = (root / ".github/workflows/console.yml").read_text(encoding="utf-8")
+    assert "node demo.test.mjs" in workflow
+    assert "node live.test.mjs" in workflow
+    assert "BASE_URL" in workflow
+
+
 def test_console_has_no_external_dependencies() -> None:
     """It has to run from a static host with no network."""
     html = CONSOLE.read_text(encoding="utf-8")

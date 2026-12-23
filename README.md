@@ -32,6 +32,22 @@ no network calls. It runs the real 5% fee, escrow and spoilage-risk logic in the
 | --- | --- |
 | `make run` or `uvicorn api.main:app --reload` | `GET /` investor page · `GET /console` console · `GET /docs` OpenAPI |
 
+### Test the console
+
+The console has no build step, so its tests run it instead — in jsdom, once
+against the in-browser demo store and once against a real API over HTTP.
+
+```bash
+cd tests/js && npm ci
+npm run test:demo                          # 47 checks, no server needed
+BASE_URL=http://127.0.0.1:8010 npm run test:live   # 24 checks against a live API
+```
+
+The live suite is what proves the operator path end to end: registering a co-op,
+publishing a lot, placing an order, moving escrow and verifying a farm all reach
+the API, and the figures on screen match `/analytics/summary`. CI runs both on
+every pull request (`.github/workflows/console.yml`).
+
 Built for the **13th Lee Kuan Yew Global Business Plan Competition** (Early Bird: January 31, 2027).
 
 ## E2B Sandbox

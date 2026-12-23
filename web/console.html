@@ -1009,6 +1009,9 @@
       if (res[2].status === 200 && Array.isArray(res[2].data)) data.orders = res[2].data; else ok = false;
       if (teleIdx >= 0 && res[teleIdx].status === 200 && Array.isArray(res[teleIdx].data)) {
         data.telemetry = res[teleIdx].data;
+      } else if (MODE === "live" && data.telemetry.length) {
+        // telemetry readings belong to the demo store; never show them as live
+        data.telemetry = [];
       }
       if (res[summaryIdx].status === 200 && res[summaryIdx].data) data.summary = res[summaryIdx].data; else ok = false;
       if (!ok && MODE === "live") status("off", "api error");
@@ -1194,7 +1197,6 @@
     var head, rows;
     if (view.tab === "orders") {
       head = ["order_id", "buyer", "buyer_type", "listing_id", "qty_kg", "gross_ngn", "fee_ngn", "net_ngn", "escrow"];
-      before = data.orders.length;
       rows = data.orders.filter(function (o) {
         return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
       }).map(function (o) {
@@ -1203,7 +1205,6 @@
       });
     } else if (view.tab === "lots") {
       head = ["listing_id", "crop", "farm", "qty_kg", "unit_price_ngn", "moisture_pct", "status"];
-      before = data.listings.length;
       rows = data.listings.filter(function (l) {
         return matches([l.id, l.crop_type, farmName(l.farm_id), l.status, l.quantity_kg].join(" "));
       }).map(function (l) {
@@ -1212,7 +1213,6 @@
       });
     } else if (view.tab === "farms") {
       head = ["farm_id", "name", "state", "cluster_area", "contact_phone", "verified"];
-      before = data.farms.length;
       rows = data.farms.filter(function (f) {
         return matches([f.id, f.name, f.location_state, f.cluster_area, f.contact_phone, f.verified ? "verified" : "unverified"].join(" "));
       }).map(function (f) {
@@ -1220,7 +1220,9 @@
       });
     } else {
       head = ["recorded_at", "listing_id", "moisture_pct", "ambient_temp_c", "risk_level"];
-      rows = data.telemetry.map(function (t) {
+      rows = data.telemetry.filter(function (t) {
+        return matches([t.recorded_at, t.listing_id, t.risk_level, lotLabel(t.listing_id), t.moisture_pct].join(" "));
+      }).map(function (t) {
         return [t.recorded_at, t.listing_id, t.moisture_pct, t.ambient_temp_c == null ? "" : t.ambient_temp_c, t.risk_level];
       });
     }
