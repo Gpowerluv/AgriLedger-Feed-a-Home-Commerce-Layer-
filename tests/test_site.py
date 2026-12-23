@@ -93,6 +93,15 @@ def test_console_populates_itself() -> None:
     assert "MODE === \"demo\" && !db.farms.length && !db.orders.length" in html
 
 
+def test_console_persists_and_filters() -> None:
+    """Work survives a reload, and the tables can be searched."""
+    html = CONSOLE.read_text(encoding="utf-8")
+    assert 'STORE_KEY = "agriledger.console.v1"' in html
+    assert "function saveDb()" in html and "function loadDb()" in html
+    assert 'id="filterBox"' in html
+    assert 'id="resetDataBtn"' in html
+
+
 def test_console_has_no_external_dependencies() -> None:
     """It has to run from a static host with no network."""
     html = CONSOLE.read_text(encoding="utf-8")

@@ -109,6 +109,12 @@
   .panel{background:#fff; border:1px solid var(--line); border-radius:0 10px 10px 10px; overflow:hidden}
   .panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line-2); flex-wrap:wrap}
   .panel-head .t{font-size:12px; color:var(--muted)}
+  .search input{font-family:var(--sans); font-size:12.5px; padding:6px 10px; border:1px solid var(--line); border-radius:6px; width:170px; outline:none; color:var(--ink); background:#fff}
+  .search input:focus{border-color:var(--leaf); box-shadow:0 0 0 3px rgba(31,122,70,.12)}
+  .verify{background:#fff; border:1px solid var(--line); border-radius:5px; font-family:var(--mono); font-size:10px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:4px 8px; cursor:pointer; color:var(--ink-2)}
+  .verify:hover{border-color:var(--leaf); color:var(--leaf)}
+  .verify.on{background:#FBEBE8; border-color:#E8C4BE; color:var(--red)}
+  .verify.on:hover{background:#F7DFDB}
   .tbl-wrap{overflow-x:auto}
   table{width:100%; border-collapse:collapse; font-size:12.5px}
   th{text-align:left; font-size:9.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:700; padding:8px 12px; border-bottom:1px solid var(--line-2); background:#FCFBF7; white-space:nowrap}
@@ -201,6 +207,8 @@
   <button class="btn btn-line" id="exportBtn" type="button">Export JSON</button>
   <button class="btn btn-line" id="copyBtn" type="button">Copy JSON</button>
   <button class="btn btn-line" id="clearBtn" type="button">Clear log</button>
+  <span class="divider"></span>
+  <button class="btn btn-danger" id="resetDataBtn" type="button">Reset data</button>
   <span class="hint" id="stripHint">Runs entirely in your browser — the same fee and risk rules as the API.</span>
 </div>
 
@@ -319,7 +327,12 @@
     <div class="panel">
       <div class="panel-head">
         <span class="t" id="panelTitle">Every order carries its own fee calculation and escrow state.</span>
-        <button class="btn btn-line btn-sm" id="tabExport" type="button">Export this table (CSV)</button>
+        <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label class="search" for="filterBox">
+            <input id="filterBox" type="search" placeholder="Filter rows…" spellcheck="false" aria-label="Filter rows" />
+          </label>
+          <button class="btn btn-line btn-sm" id="tabExport" type="button">Export this table (CSV)</button>
+        </span>
       </div>
       <div class="tbl-wrap" id="tableWrap"></div>
     </div>
@@ -425,6 +438,38 @@
    * ------------------------------------------------------------------ */
   var db = { farms: [], listings: [], orders: [], telemetry: [] };
   var seq = 0;
+
+  /* The console remembers its workspace across reloads. Bump the key when the
+     stored shape changes, so an old payload can never break a new build. */
+  var STORE_KEY = "agriledger.console.v1";
+
+  function saveDb() {
+    if (MODE !== "demo") return;
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({ v: 1, db: db, seq: seq }));
+    } catch (e) { /* private mode or quota — the console still works in memory */ }
+  }
+
+  function loadDb() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return false;
+      var parsed = JSON.parse(raw);
+      if (!parsed || parsed.v !== 1 || !parsed.db) return false;
+      var d = parsed.db;
+      if (!Array.isArray(d.farms) || !Array.isArray(d.listings) ||
+          !Array.isArray(d.orders) || !Array.isArray(d.telemetry)) return false;
+      db = d;
+      seq = Number(parsed.seq) || 0;
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function clearDb() {
+    try { localStorage.removeItem(STORE_KEY); } catch (e) { /* noop */ }
+    db = { farms: [], listings: [], orders: [], telemetry: [] };
+    seq = 0;
+  }
   function uid() {
     seq += 1;
     var r = "";
@@ -448,6 +493,12 @@
       if (method === "GET" && parts[1]) {
         var f = db.farms.filter(function (x) { return x.id === parts[1]; })[0];
         return f ? { status: 200, data: f } : { status: 404, data: { detail: "Farm not found" } };
+      }
+      if (method === "PATCH" && parts[1]) {
+        var fv = db.farms.filter(function (x) { return x.id === parts[1]; })[0];
+        if (!fv) return { status: 404, data: { detail: "Farm not found" } };
+        fv.verified = !!body.verified;
+        return { status: 200, data: fv };
       }
       if (method === "POST") {
         if (!body.name || !body.location_state || !body.contact_phone || String(body.contact_phone).length < 6) {
@@ -844,13 +895,24 @@
       function (o) { return short(o.id) + " · " + o.buyer_name + " · " + o.escrow_status; });
   }
 
+  function matches(row) {
+    var q = ($("filterBox") && $("filterBox").value || "").trim().toLowerCase();
+    if (!q) return true;
+    return String(row).toLowerCase().indexOf(q) !== -1;
+  }
+
   function renderTable() {
     var wrap = $("tableWrap");
     var rows = [];
+    var hidden = 0;
+    var before = 0;
 
     if (view.tab === "orders") {
       $("panelTitle").textContent = "Every order carries its own fee calculation and escrow state.";
-      rows = data.orders.map(function (o) {
+      before = data.orders.length;
+      rows = data.orders.filter(function (o) {
+        return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
+      }).map(function (o) {
         var acts = "";
         if (o.escrow_status === "pending") acts += '<button class="btn btn-line btn-sm" data-esc="funded" data-id="' + o.id + '">Fund</button>';
         if (o.escrow_status === "funded") acts += '<button class="btn btn-line btn-sm" data-esc="released" data-id="' + o.id + '">Release</button>';
@@ -866,7 +928,10 @@
       }
     } else if (view.tab === "lots") {
       $("panelTitle").textContent = "Lots enter the ledger as available, with a traceable farm ID.";
-      rows = data.listings.map(function (l) {
+      before = data.listings.length;
+      rows = data.listings.filter(function (l) {
+        return matches([l.id, l.crop_type, farmName(l.farm_id), l.status, l.quantity_kg].join(" "));
+      }).map(function (l) {
         return "<tr><td class='id'>" + short(l.id) + "</td><td>" + esc(l.crop_type) + "</td><td>" + esc(farmName(l.farm_id)) + "</td>" +
           "<td class='mono'>" + kg(l.quantity_kg) + "</td><td class='mono'>" + fullMoney(l.unit_price_ngn) + "/kg</td>" +
           "<td class='mono'>" + (l.moisture_pct == null ? "—" : l.moisture_pct.toFixed(1) + "%") + "</td>" +
@@ -878,17 +943,25 @@
       }
     } else if (view.tab === "farms") {
       $("panelTitle").textContent = "A co-op is onboarded with its state, cluster area and a verified contact number.";
-      rows = data.farms.map(function (f) {
+      before = data.farms.length;
+      rows = data.farms.filter(function (f) {
+        return matches([f.id, f.name, f.location_state, f.cluster_area, f.contact_phone, f.verified ? "verified" : "unverified"].join(" "));
+      }).map(function (f) {
         return "<tr><td class='id'>" + short(f.id) + "</td><td>" + esc(f.name) + "</td><td>" + esc(f.location_state) + "</td>" +
           "<td>" + esc(f.cluster_area || "—") + "</td><td class='mono'>" + esc(f.contact_phone) + "</td>" +
-          "<td>" + (f.verified ? badge("released", "verified") : badge("pending", "unverified")) + "</td></tr>";
+          "<td>" + (f.verified ? badge("released", "verified") : badge("pending", "unverified")) + "</td>" +
+          "<td><div class='act'><button class='verify" + (f.verified ? " on" : "") + "' data-verify='" + f.id + "' data-to='" +
+          (f.verified ? "false" : "true") + "'>" + (f.verified ? "Unverify" : "Verify") + "</button></div></td></tr>";
       });
       if (rows.length) {
-        wrap.innerHTML = "<table><thead><tr><th>ID</th><th>Name</th><th>State</th><th>Cluster</th><th>Phone</th><th>Status</th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+        wrap.innerHTML = "<table><thead><tr><th>ID</th><th>Name</th><th>State</th><th>Cluster</th><th>Phone</th><th>Status</th><th></th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
       }
     } else {
       $("panelTitle").textContent = "Moisture readings raise the lot's risk tier: low, moderate or high.";
-      rows = data.telemetry.slice().reverse().map(function (t) {
+      before = data.telemetry.length;
+      rows = data.telemetry.slice().reverse().filter(function (t) {
+        return matches([t.listing_id, t.risk_level, lotLabel(t.listing_id), t.moisture_pct].join(" "));
+      }).map(function (t) {
         return "<tr><td class='mono'>" + when(t.recorded_at) + "</td><td>" + esc(lotLabel(t.listing_id)) + "</td>" +
           "<td class='mono'>" + Number(t.moisture_pct).toFixed(1) + "%</td>" +
           "<td class='mono'>" + (t.ambient_temp_c == null ? "—" : t.ambient_temp_c.toFixed(1) + " °C") + "</td>" +
@@ -900,6 +973,10 @@
     }
 
     if (!rows.length) {
+      if (before > 0) {
+        wrap.innerHTML = "<div class='empty'>No " + view.tab + " match that filter &mdash; clear it to see all " + before + ".</div>";
+        return;
+      }
       var msg = view.tab === "orders" ? "No orders yet — publish a lot, then place an order."
         : view.tab === "lots" ? "No lots yet — register a farm, then publish a harvest lot."
         : view.tab === "farms" ? "No co-operatives yet — use the form on the left."
@@ -936,6 +1013,7 @@
       if (res[summaryIdx].status === 200 && res[summaryIdx].data) data.summary = res[summaryIdx].data; else ok = false;
       if (!ok && MODE === "live") status("off", "api error");
       else if (MODE === "live") status("live", "live api");
+      saveDb();
       render();
       if (!quiet) {
         say("loaded " + data.farms.length + " farms, " + data.listings.length + " lots, " +
@@ -1116,19 +1194,28 @@
     var head, rows;
     if (view.tab === "orders") {
       head = ["order_id", "buyer", "buyer_type", "listing_id", "qty_kg", "gross_ngn", "fee_ngn", "net_ngn", "escrow"];
-      rows = data.orders.map(function (o) {
+      before = data.orders.length;
+      rows = data.orders.filter(function (o) {
+        return matches([o.id, o.buyer_name, o.buyer_type, o.escrow_status, lotLabel(o.listing_id), o.quantity_kg, o.gross_amount_ngn].join(" "));
+      }).map(function (o) {
         return [o.id, o.buyer_name, o.buyer_type, o.listing_id, o.quantity_kg, o.gross_amount_ngn,
           o.platform_fee_ngn, (o.gross_amount_ngn - o.platform_fee_ngn).toFixed(2), o.escrow_status];
       });
     } else if (view.tab === "lots") {
       head = ["listing_id", "crop", "farm", "qty_kg", "unit_price_ngn", "moisture_pct", "status"];
-      rows = data.listings.map(function (l) {
+      before = data.listings.length;
+      rows = data.listings.filter(function (l) {
+        return matches([l.id, l.crop_type, farmName(l.farm_id), l.status, l.quantity_kg].join(" "));
+      }).map(function (l) {
         return [l.id, l.crop_type, farmName(l.farm_id), l.quantity_kg, l.unit_price_ngn,
           l.moisture_pct == null ? "" : l.moisture_pct, l.status];
       });
     } else if (view.tab === "farms") {
       head = ["farm_id", "name", "state", "cluster_area", "contact_phone", "verified"];
-      rows = data.farms.map(function (f) {
+      before = data.farms.length;
+      rows = data.farms.filter(function (f) {
+        return matches([f.id, f.name, f.location_state, f.cluster_area, f.contact_phone, f.verified ? "verified" : "unverified"].join(" "));
+      }).map(function (f) {
         return [f.id, f.name, f.location_state, f.cluster_area || "", f.contact_phone, f.verified];
       });
     } else {
@@ -1214,6 +1301,17 @@
   $("tableWrap").addEventListener("click", function (e) {
     var esc0 = e.target.closest ? e.target.closest("[data-esc]") : null;
     if (esc0) return setEscrow(esc0.getAttribute("data-id"), esc0.getAttribute("data-esc"));
+    var ver = e.target.closest ? e.target.closest("[data-verify]") : null;
+    if (ver) {
+      var id = ver.getAttribute("data-verify");
+      var to = ver.getAttribute("data-to") === "true";
+      return call("PATCH", "/farms/" + id, { verified: to }).then(function (r) {
+        if (r.status >= 400) return fail(r);
+        toast("Co-operative " + (to ? "verified" : "unverified"));
+        say("farm " + short(id) + " verification \u2192 " + (to ? "verified" : "unverified"), "good", "farm");
+        return refresh(true);
+      });
+    }
     var ord = e.target.closest ? e.target.closest("[data-order-lot]") : null;
     if (ord) {
       $("oListing").value = ord.getAttribute("data-order-lot");
@@ -1240,6 +1338,17 @@
   $("connectBtn").addEventListener("click", connect);
   $("demoBtn").addEventListener("click", useDemo);
 
+  $("filterBox").addEventListener("input", function () { renderTable(); });
+
+  $("resetDataBtn").addEventListener("click", function () {
+    if (MODE === "live") { toast("Reset only clears the demo store", true); return; }
+    clearDb();
+    say("demo store cleared", "warn", "reset");
+    refresh(true).then(function () {
+      if (!db.farms.length && !db.orders.length) seed();
+    });
+  });
+
   $("apiBase").addEventListener("keydown", function (e) { if (e.key === "Enter") connect(); });
 
   document.addEventListener("keydown", function (e) {
@@ -1258,11 +1367,17 @@
   /* ------------------------------------------------------------------ *
    *  boot
    * ------------------------------------------------------------------ */
-  say("console ready · demo store, fee locked at 5.0%", "good", "boot");
+  var restored = loadDb();
+  say("console ready \u00B7 demo store, fee locked at 5.0%" + (restored ? " \u00B7 restored your workspace" : ""),
+      "good", "boot");
   status("demo", "demo data");
   refresh(true).then(function () {
     // An empty console shows nothing of what it can do — seed one trade so the
     // charts and tables have something real in them from the first second.
+    if (restored && (db.farms.length || db.orders.length)) {
+      say("picked up where you left off \u2014 " + db.farms.length + " farms, " + db.orders.length + " orders", "good", "restore");
+      return;
+    }
     if (MODE === "demo" && !db.farms.length && !db.orders.length) {
       say("empty ledger \u2014 seeding one demo trade", "warn", "hint");
       seed();

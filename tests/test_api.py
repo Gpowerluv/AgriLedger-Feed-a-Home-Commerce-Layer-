@@ -72,3 +72,30 @@ def test_full_farm_to_analytics_flow() -> None:
     assert summary["total_farms"] >= 1
     assert summary["total_orders"] >= 1
     assert summary["platform_revenue_ngn"] >= 3500.0
+
+
+def test_verify_farm() -> None:
+    farm_res = client.post(
+        "/farms/",
+        json={
+            "name": "Irele Growers Co-op",
+            "location_state": "Ondo",
+            "cluster_area": "Irele",
+            "contact_phone": "+2348000000009",
+        },
+    )
+    assert farm_res.status_code == 201
+    farm_id = farm_res.json()["id"]
+    assert farm_res.json()["verified"] is False
+
+    res = client.patch(f"/farms/{farm_id}", json={"verified": True})
+    assert res.status_code == 200
+    assert res.json()["verified"] is True
+
+    assert client.get(f"/farms/{farm_id}").json()["verified"] is True
+
+
+def test_verify_unknown_farm_returns_404() -> None:
+    res = client.patch("/farms/00000000-0000-4000-a000-000000000000", json={"verified": True})
+    assert res.status_code == 404
+    assert res.json()["detail"] == "Farm not found"
