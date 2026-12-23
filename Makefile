@@ -8,3 +8,7 @@ test:
 
 docker-build:
 	docker build -t agriledger-mvp .
+.PHONY: e2b
+
+e2b:
+	python scripts/e2b_hello.py

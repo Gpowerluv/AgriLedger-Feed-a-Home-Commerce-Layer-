@@ -1,0 +1,4 @@
+# Dependencies for the E2B sandbox example (scripts/e2b_hello.py).
+# Kept out of requirements.txt so the production API image stays lean.
+e2b==2.68.1
+python-dotenv==1.2.4
