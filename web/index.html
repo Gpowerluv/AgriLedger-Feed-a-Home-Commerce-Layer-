@@ -94,136 +94,190 @@
   .step h4{font-size:16.5px;margin-bottom:7px}
   .step p{font-size:14px;color:var(--ink-2)}
 
-  /* DEMO */
-  .demo-shell{background:linear-gradient(180deg,#FFFFFF,#FCFBF7);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
-  .demo-bar{display:flex;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line-2);background:#FAF9F5}
-  .tl{display:flex;gap:6px}
-  .tl i{width:9px;height:9px;border-radius:50%;background:#D9D4C6;display:block}
-  .demo-bar .title{font-family:var(--mono);font-size:12px;color:var(--muted);margin-left:6px}
-  .demo-bar .spacer{margin-left:auto}
-  .demo-grid{display:grid;grid-template-columns:400px 1fr}
-  .demo-panel{padding:24px;border-right:1px solid var(--line-2)}
-  .demo-panel h4{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:16px;font-weight:600}
-  .field{margin-bottom:14px}
-  .field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-2);margin-bottom:6px}
-  .field select,.field input[type=number]{width:100%;padding:10px 12px;font-family:var(--sans);font-size:14.5px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;appearance:none}
-  .field select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%236B7B71' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px}
-  .field input:focus,.field select:focus{outline:none;border-color:var(--leaf);box-shadow:0 0 0 3px rgba(31,122,70,.13)}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .slider-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
-  .slider-val{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink)}
-  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:99px;background:#EDE8DA;outline:none;margin:6px 0 2px}
-  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--forest);border:3px solid #fff;box-shadow:0 1px 5px rgba(12,42,30,.4);cursor:pointer}
-  input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;background:var(--forest);border:3px solid #fff;box-shadow:0 1px 5px rgba(12,42,30,.4);cursor:pointer}
-  .divider{height:1px;background:var(--line-2);margin:20px 0}
-  .actions{display:grid;gap:9px}
-  .stepbtn{display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:#fff;font-family:var(--sans);font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;transition:background .18s,border-color .18s,opacity .18s}
-  .stepbtn:hover:not([disabled]){background:#FCFBF6;border-color:#CFC8B6}
-  .stepbtn .idx{width:20px;height:20px;border-radius:6px;background:var(--leaf-soft);color:var(--leaf);font-family:var(--mono);font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
-  .stepbtn.done .idx{background:var(--leaf);color:#fff}
-  .stepbtn.done{color:var(--muted);background:#FBFAF6}
-  .demo-out{padding:24px;background:#fff;min-width:0}
-  .tiles{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:20px}
-  .tile{padding:14px 15px;border-right:1px solid var(--line-2)}
-  .tile:last-child{border-right:0}
-  .tile span{display:block;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-  .tile b{display:block;margin-top:6px;font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-  .tile b.pos{color:var(--leaf)}
-  .ledger-wrap{border:1px solid var(--line);border-radius:11px;overflow:hidden}
-  .ledger-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:#FAF9F5;border-bottom:1px solid var(--line-2)}
-  .ledger-head span{font-size:12px;font-weight:600;color:var(--ink-2)}
-  .ledger{width:100%;border-collapse:collapse;font-size:13px}
-  .ledger th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;padding:9px 14px;border-bottom:1px solid var(--line-2);background:#fff}
-  .ledger td{padding:11px 14px;border-bottom:1px solid var(--line-2);font-variant-numeric:tabular-nums}
+  /* ---------- APP SHELL (live demo) ---------- */
+  .app{
+    background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden;
+    box-shadow:var(--shadow-lg); display:flex; flex-direction:column;
+  }
+  .app-chrome{
+    display:flex; align-items:center; gap:12px; padding:11px 16px;
+    background:linear-gradient(180deg,#0F3123,#0C2A1E); color:#CFE3D4;
+    border-bottom:1px solid rgba(0,0,0,.24);
+  }
+  .tl{display:flex; gap:6px; flex:none}
+  .tl i{width:10px; height:10px; border-radius:50%; background:rgba(255,255,255,.22); display:block}
+  .tl i:first-child{background:#E2725B} .tl i:nth-child(2){background:#E8B44B} .tl i:nth-child(3){background:#7FBF63}
+  .app-url{
+    display:flex; align-items:center; gap:8px; font-family:var(--mono); font-size:11.5px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12);
+    padding:5px 12px; border-radius:7px; color:#B9D2BF; min-width:0; overflow:hidden;
+    white-space:nowrap; text-overflow:ellipsis;
+  }
+  .app-url .dot{flex:none}
+  .app-chrome-actions{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .app-chrome-actions .btn-sm{padding:7px 12px; font-size:13px}
+
+  .app-body{display:grid; grid-template-columns:272px 1fr; min-height:560px}
+
+  /* rail */
+  .app-rail{
+    background:#FAF9F5; border-right:1px solid var(--line-2);
+    padding:16px 14px; display:flex; flex-direction:column; gap:14px;
+    max-height:720px; overflow-y:auto;
+  }
+  .rail-label{font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:600; display:block; margin-bottom:5px}
+  .rail-ws{font-size:13.5px; font-weight:600; color:var(--ink)}
+  .rail-ws em{font-style:normal; color:var(--leaf); font-weight:500}
+  .rail-nav{display:grid; gap:2px}
+  .rail-nav button{
+    display:flex; align-items:center; gap:9px; width:100%; text-align:left;
+    background:none; border:0; border-radius:8px; padding:8px 10px;
+    font-family:var(--sans); font-size:13.5px; font-weight:500; color:var(--ink-2);
+    cursor:pointer; transition:background .15s, color .15s;
+  }
+  .rail-nav button:hover{background:#F1EFE7; color:var(--ink)}
+  .rail-nav button.active{background:var(--forest); color:#EAF3E6; font-weight:600}
+  .rail-nav button .n{width:6px; height:6px; border-radius:50%; background:currentColor; opacity:.45; flex:none}
+  .rail-nav button.active .n{opacity:1; background:var(--lime)}
+  .rail-sep{height:1px; background:var(--line-2)}
+
+  .field{margin-bottom:11px}
+  .field label{display:block; font-size:11.5px; font-weight:600; color:var(--ink-2); margin-bottom:5px}
+  .field select,.field input[type=number]{
+    width:100%; padding:8px 10px; font-family:var(--sans); font-size:13.5px; color:var(--ink);
+    background:#fff; border:1px solid var(--line); border-radius:8px; appearance:none;
+  }
+  .field select{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%236B7B71' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 10px center; padding-right:30px;
+  }
+  .field input:focus,.field select:focus,.rail-nav button:focus-visible{outline:none; border-color:var(--leaf); box-shadow:0 0 0 3px rgba(31,122,70,.13)}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .slider-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px}
+  .slider-val{font-family:var(--mono); font-size:12.5px; font-weight:600}
+  input[type=range]{-webkit-appearance:none; appearance:none; width:100%; height:5px; border-radius:99px; background:#E6E1D3; outline:none; margin:5px 0 2px}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:var(--forest); border:3px solid #fff; box-shadow:0 1px 5px rgba(12,42,30,.4); cursor:pointer}
+  input[type=range]::-moz-range-thumb{width:16px; height:16px; border-radius:50%; background:var(--forest); border:3px solid #fff; box-shadow:0 1px 5px rgba(12,42,30,.4); cursor:pointer}
+
+  .actions{display:grid; gap:6px}
+  .stepbtn{
+    display:flex; align-items:center; gap:9px; text-align:left; width:100%;
+    padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#fff;
+    font-family:var(--sans); font-size:13px; font-weight:600; color:var(--ink); cursor:pointer;
+    transition:background .16s, border-color .16s, opacity .16s;
+  }
+  .stepbtn:hover:not([disabled]){background:#FCFBF6; border-color:#CFC8B6}
+  .stepbtn .idx{
+    width:18px; height:18px; border-radius:5px; background:var(--leaf-soft); color:var(--leaf);
+    font-family:var(--mono); font-size:10.5px; font-weight:700; display:grid; place-items:center; flex:none;
+  }
+  .stepbtn.done{color:var(--muted); background:#FBFAF6}
+  .stepbtn.done .idx{background:var(--leaf); color:#fff}
+  .stepbtn[disabled]{opacity:.42; cursor:not-allowed}
+
+  /* main */
+  .app-main{padding:20px 22px 26px; max-height:720px; overflow-y:auto; scroll-behavior:smooth; background:#fff}
+  .view{padding-top:2px; margin-bottom:26px}
+  .view:last-child{margin-bottom:0}
+  .view-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:12px; gap:10px}
+  .view-head h3{font-family:var(--sans); font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:700}
+  .view-head span{font-family:var(--mono); font-size:11.5px; color:var(--muted)}
+
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px}
+  .kpi{border:1px solid var(--line); border-radius:10px; padding:12px 13px; background:linear-gradient(180deg,#fff,#FCFBF7)}
+  .kpi span{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:600}
+  .kpi b{display:block; margin-top:5px; font-family:var(--mono); font-size:17px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+  .kpi b.pos{color:var(--leaf)}
+  .kpi .bar{display:block; margin-top:8px; height:3px; border-radius:99px; background:#EDE8DA; overflow:hidden}
+  .kpi .bar b{height:100%; width:0; margin:0; border-radius:99px; background:var(--leaf); transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .kpi .bar.ink b{background:var(--forest)}
+  .kpi .bar.lime b{background:var(--lime)}
+
+  .charts{display:grid; grid-template-columns:1.55fr 1fr; gap:12px}
+  .chart-card{border:1px solid var(--line); border-radius:10px; padding:12px 14px 10px; background:#fff; min-width:0}
+  .chart-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px}
+  .chart-head span{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600}
+  .chart-head em{font-style:normal; font-family:var(--mono); font-size:11px; color:var(--leaf)}
+  .chart-card canvas{width:100%; height:184px; display:block}
+  .chart-card.tall canvas{height:206px}
+
+  /* pipeline */
+  .pipe{display:flex; align-items:flex-start; padding:6px 2px 2px}
+  .pnode{display:flex; flex-direction:column; align-items:center; gap:6px; flex:0 0 62px; text-align:center}
+  .pnode .knob{
+    width:30px; height:30px; border-radius:50%; display:grid; place-items:center;
+    font-family:var(--mono); font-size:11.5px; font-weight:700; background:#fff;
+    border:1.5px solid var(--line); color:var(--muted);
+    transition:background .3s, border-color .3s, color .3s, box-shadow .3s;
+  }
+  .pnode .plabel{font-size:10px; font-weight:600; color:var(--muted); line-height:1.25; transition:color .3s}
+  .pnode.is-done .knob{background:var(--leaf); border-color:var(--leaf); color:#fff}
+  .pnode.is-done .plabel{color:var(--ink)}
+  .pnode.is-active .knob{border-color:var(--forest); color:var(--forest); box-shadow:0 0 0 4px rgba(31,122,70,.13)}
+  .pnode.is-active .plabel{color:var(--forest)}
+  .pnode.is-warn .knob{background:var(--red); border-color:var(--red); color:#fff}
+  .pnode.is-warn .plabel{color:var(--red)}
+  .plink{flex:1 1 auto; min-width:10px; height:2px; background:var(--line); margin-top:15px; border-radius:2px; position:relative; overflow:hidden}
+  .plink::after{content:""; position:absolute; inset:0; background:var(--leaf); transform:scaleX(0); transform-origin:left; transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .plink.is-done::after{transform:scaleX(1)}
+
+  /* ledger */
+  .ledger-wrap{border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff}
+  .ledger-head{display:flex; align-items:center; justify-content:space-between; padding:9px 12px; background:#FAF9F5; border-bottom:1px solid var(--line-2)}
+  .ledger-head span{font-size:11.5px; font-weight:600; color:var(--ink-2)}
+  .ledger{width:100%; border-collapse:collapse; font-size:12.5px}
+  .ledger th{text-align:left; font-size:9.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:700; padding:8px 12px; border-bottom:1px solid var(--line-2); background:#fff}
+  .ledger td{padding:9px 12px; border-bottom:1px solid var(--line-2); font-variant-numeric:tabular-nums}
   .ledger tr:last-child td{border-bottom:0}
-  .ledger .empty td{color:var(--muted);font-style:italic;padding:22px 14px;text-align:center}
-  .badge{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:99px;letter-spacing:.03em;text-transform:uppercase}
-  .badge.pending{background:var(--amber-soft);color:var(--amber)}
-  .badge.funded{background:#EAF1FD;color:#1D4FA8}
-  .badge.released{background:var(--green-soft);color:var(--leaf)}
-  .badge.high{background:var(--red-soft);color:var(--red)}
-  .badge.moderate{background:var(--amber-soft);color:var(--amber)}
-  .badge.low{background:var(--green-soft);color:var(--leaf)}
-  .log{margin-top:16px;background:#0C2A1E;border-radius:11px;padding:13px 15px;font-family:var(--mono);font-size:11.5px;line-height:1.75;color:#A9C6B0;max-height:130px;overflow-y:auto}
-  .log div{display:flex;gap:9px}
-  .log .t{color:#5F8370;flex:none}
-  .log .m{color:#DDEBD8}
+  .ledger .empty td{color:var(--muted); font-style:italic; padding:22px 12px; text-align:center}
+  .mini-btn{font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; background:#fff; border:1px solid var(--line); border-radius:5px; padding:4px 8px; color:var(--ink-2); cursor:pointer}
+  .mini-btn:hover:not([disabled]){background:#FAF9F4; border-color:#CFC8B6}
+  .mini-btn[disabled]{opacity:.4; cursor:not-allowed}
+
+  .badge{display:inline-flex; align-items:center; gap:5px; font-family:var(--mono); font-size:10px; font-weight:700; padding:3px 8px; border-radius:99px; letter-spacing:.04em; text-transform:uppercase}
+  .badge.pending{background:var(--amber-soft); color:var(--amber)}
+  .badge.funded{background:#EAF1FD; color:#1D4FA8}
+  .badge.released{background:var(--green-soft); color:var(--leaf)}
+  .badge.high{background:var(--red-soft); color:var(--red)}
+  .badge.moderate{background:var(--amber-soft); color:var(--amber)}
+  .badge.low{background:var(--green-soft); color:var(--leaf)}
+
+  .log{
+    margin:0; background:#0C2A1E; border-radius:10px; padding:11px 13px;
+    font-family:var(--mono); font-size:11px; line-height:1.7; color:#A9C6B0;
+    height:184px; overflow-y:auto;
+  }
+  .log div{display:flex; gap:8px}
+  .log .t{color:#5F8370; flex:none}
+  .log .m{color:#DDEBD8; word-break:break-word}
   .log .m.warn{color:#F0C07A}
   .log .m.bad{color:#F09A8C}
   .log .m.good{color:#B7E88B}
+  .gauge-foot{display:flex; align-items:center; justify-content:center; gap:8px; margin-top:6px}
+  .gauge-foot b{font-family:var(--mono); font-size:13px; font-variant-numeric:tabular-nums}
 
-
-  /* ---------- DEMO · INFOGRAPHIC DASHBOARD ---------- */
-  .demo-bar{flex-wrap:wrap;row-gap:8px}
-  .demo-chip{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--leaf);background:var(--green-soft);border:1px solid #CFE6D4;padding:4px 9px;border-radius:99px;margin-left:8px;white-space:nowrap}
-  .demo-bar .btn-sm{padding:8px 12px}
-
-  .pipe{display:flex;align-items:flex-start;margin:0 0 20px;padding:2px 0 0}
-  .pnode{display:flex;flex-direction:column;align-items:center;gap:7px;flex:0 0 58px;text-align:center}
-  .pnode .knob{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11.5px;font-weight:700;background:#fff;border:1.5px solid var(--line);color:var(--muted);transition:background .3s,border-color .3s,color .3s,box-shadow .3s,transform .3s}
-  .pnode .plabel{font-size:10px;font-weight:600;letter-spacing:.01em;color:var(--muted);line-height:1.25;transition:color .3s}
-  .pnode.is-done .knob{background:var(--leaf);border-color:var(--leaf);color:#fff}
-  .pnode.is-done .plabel{color:var(--ink)}
-  .pnode.is-active .knob{border-color:var(--forest);color:var(--forest);box-shadow:0 0 0 4px rgba(31,122,70,.13)}
-  .pnode.is-active .plabel{color:var(--forest)}
-  .pnode.is-warn .knob{background:var(--red);border-color:var(--red);color:#fff}
-  .pnode.is-warn .plabel{color:var(--red)}
-  .plink{flex:1 1 auto;min-width:10px;height:2px;background:var(--line);margin-top:15px;border-radius:2px;position:relative;overflow:hidden}
-  .plink::after{content:"";position:absolute;inset:0;background:var(--leaf);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
-  .plink.is-done::after{transform:scaleX(1)}
-
-  .tile i.bar{display:block;margin-top:8px;height:3px;border-radius:99px;background:#EDE8DA;overflow:hidden}
-  .tile i.bar b{display:block;height:100%;width:0;margin:0;border-radius:99px;background:var(--leaf);transition:width .5s cubic-bezier(.2,.7,.2,1)}
-  .tile i.bar.ink b{background:var(--forest)}
-  .tile i.bar.lime b{background:var(--lime)}
-
-  .viz-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
-  .viz{border:1px solid var(--line);border-radius:11px;padding:13px 14px;background:linear-gradient(180deg,#fff,#FCFBF7);display:flex;flex-direction:column;align-items:center}
-  .viz-head{align-self:flex-start;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--muted);margin-bottom:6px}
-  .donut{width:112px;height:112px;display:block;flex:none}
-  .donut .track{stroke:#EDE8DA}
-  .donut .seg-net,.donut .seg-fee{transition:stroke-dasharray .55s cubic-bezier(.2,.7,.2,1),stroke-dashoffset .55s cubic-bezier(.2,.7,.2,1)}
-  .donut-mid{font-family:var(--mono);font-weight:600;font-size:16px;fill:var(--ink)}
-  .donut-sub{font-family:var(--sans);font-size:7px;letter-spacing:.1em;fill:var(--muted)}
-  .viz-legend{display:flex;gap:11px;margin-top:8px;font-size:10.5px;color:var(--ink-2);flex-wrap:wrap;justify-content:center}
-  .viz-legend i{width:7px;height:7px;border-radius:2px;display:inline-block;margin-right:4px}
-
-  .gauge{width:100%;max-width:176px;height:auto;display:block;flex:none}
-  .gauge .zone{fill:none;stroke-width:13;stroke-linecap:round}
-  .gauge .zone.low{stroke:#CFE6D4}
-  .gauge .zone.mod{stroke:#F2DFBB}
-  .gauge .zone.high{stroke:#F1CDC5}
-  .gauge .needle{stroke:var(--forest);stroke-width:2.6;stroke-linecap:round}
-  .gauge .hub{fill:var(--forest)}
-  .gauge .hub-ring{fill:#fff;stroke:var(--forest);stroke-width:2}
-  .gauge-foot{display:flex;align-items:center;gap:8px;margin-top:2px}
-  .gauge-foot b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
-
-  .mini-btn{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink-2);cursor:pointer;transition:background .18s,border-color .18s}
-  .mini-btn:hover:not([disabled]){background:#FAF9F4;border-color:#CFC8B6}
-  .mini-btn[disabled]{opacity:.4;cursor:not-allowed}
-
-  .api-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
-  .api-row{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line-2)}
-  .api-row code{font-family:var(--mono);font-size:12px;background:none;border:0;padding:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .api-row .desc{grid-column:2;font-size:12px;color:var(--muted);margin-top:-4px}
-  .verb{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:3px 0;border-radius:4px;text-align:center;text-transform:uppercase}
-  .verb.get{background:#EAF1FD;color:#1D4FA8}
-  .verb.post{background:var(--green-soft);color:var(--leaf)}
-  .verb.patch{background:var(--amber-soft);color:var(--amber)}
-
-  @media (max-width:560px){
-    .demo-bar .title{display:none}
-    .viz-row{grid-template-columns:1fr 1fr;gap:8px}
-    .viz{padding:10px}
-    .viz-head{font-size:9px}
-    .pnode{flex-basis:44px}
-    .pnode .plabel{font-size:8.5px;line-height:1.2}
-    .pnode .knob{width:26px;height:26px;font-size:10.5px}
-    .plink{margin-top:13px}
-    .api-grid{grid-template-columns:1fr}
-    .donut{width:96px;height:96px}
+  @media (max-width:980px){
+    .app-body{grid-template-columns:1fr; min-height:0}
+    .app-rail{border-right:0; border-bottom:1px solid var(--line-2); max-height:none; overflow:visible;
+      display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; align-items:start}
+    .rail-nav{grid-column:1 / -1; grid-auto-flow:column; grid-auto-columns:max-content; overflow-x:auto; gap:6px}
+    .rail-nav button{white-space:nowrap; background:#fff; border:1px solid var(--line)}
+    .rail-nav button.active{border-color:var(--forest)}
+    .rail-sep{display:none}
+    .app-main{max-height:none; overflow:visible; padding:18px}
+    .charts{grid-template-columns:1fr}
   }
+  @media (max-width:620px){
+    .app-rail{grid-template-columns:1fr}
+    .kpis{grid-template-columns:1fr 1fr}
+    .app-url{display:none}
+    .pnode{flex-basis:46px}
+    .pnode .plabel{font-size:8.5px}
+    .pnode .knob{width:26px; height:26px; font-size:10.5px}
+    .plink{margin-top:13px}
+    .ledger th,.ledger td{padding:8px 9px; font-size:11.5px}
+  }
+
   /* ECONOMICS */
   .econ-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
   .split{display:flex;height:38px;border-radius:9px;overflow:hidden;margin:18px 0 12px;font-size:12.5px;font-weight:600}
@@ -286,8 +340,6 @@
   }
   @media (max-width:960px){
     .nav-links{display:none}
-    .demo-grid{grid-template-columns:1fr}
-    .demo-panel{border-right:0;border-bottom:1px solid var(--line-2)}
     .grid-3{grid-template-columns:1fr 1fr}
     .steps{grid-template-columns:1fr 1fr}
     .step{border-bottom:1px solid var(--line-2)}
@@ -305,9 +357,6 @@
     .grid-3{grid-template-columns:1fr}
     .steps{grid-template-columns:1fr}
     .step{border-right:0}
-    .tiles{grid-template-columns:1fr 1fr}
-    .tile:nth-child(2n){border-right:0}
-    .tile{border-bottom:1px solid var(--line-2)}
     .out-grid{grid-template-columns:1fr}
     .tl-item{grid-template-columns:1fr;gap:8px}
     .ask{padding:28px 22px;border-radius:16px}
@@ -467,183 +516,177 @@
       <p class="eyebrow">Live product demo</p>
       <h2>Run a trade, end to end.</h2>
       <p class="lede">
-        This is the real order and risk logic from the AgriLedger API — 5% take-rate, escrow states and
-        moisture-based spoilage flags — executing in your browser. Change the inputs, or press
-        <strong>Run full flow</strong> and watch a lot move from farm gate to settled payment.
+        This is the AgriLedger operator workspace — the same order, escrow and spoilage-risk logic as the
+        API, running in your browser. Publish a lot, place an order, fund escrow, send a moisture reading,
+        release the payout. Charts redraw as the money and the risk move.
       </p>
     </div>
 
-    <div class="demo-shell reveal">
-      <div class="demo-bar">
+    <div class="app reveal" id="app">
+      <!-- window chrome -->
+      <div class="app-chrome">
         <div class="tl"><i></i><i></i><i></i></div>
-        <span class="title">operator workspace</span>
-        <span class="spacer"></span>
-        <span class="badge low" id="lotChip" style="display:none">no lot</span>
-        <button class="btn btn-primary btn-sm" id="runBtn" type="button">Run full flow</button>
-        <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Reset</button>
+        <div class="app-url"><span class="dot"></span> app.agriledger.ng / benin-city / cold-hub-pilot</div>
+        <div class="app-chrome-actions">
+          <span class="badge low" id="lotChip" style="display:none">no lot</span>
+          <button class="btn btn-primary btn-sm" id="runBtn" type="button">Run full flow</button>
+          <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Reset</button>
+        </div>
       </div>
 
-      <div class="demo-grid">
-        <!-- ============ CONTROLS ============ -->
-        <aside class="demo-panel">
-          <h4>Lot parameters</h4>
-          <div class="field">
-            <label for="crop">Crop</label>
-            <select id="crop">
-              <option value="Cassava" data-p="350">Cassava · Edo</option>
-              <option value="Plantain" data-p="220">Plantain · Ondo</option>
-              <option value="Tomato" data-p="480">Tomato · Edo</option>
-              <option value="Yam" data-p="410">Yam · Ondo</option>
-            </select>
+      <div class="app-body">
+        <!-- ============ RAIL ============ -->
+        <aside class="app-rail">
+          <div>
+            <span class="rail-label">Workspace</span>
+            <div class="rail-ws">Benin Cold Hub <em>· pilot</em></div>
           </div>
-          <div class="field">
-            <div class="row2">
-              <div>
-                <label for="lotKg">Lot size (kg)</label>
-                <input id="lotKg" type="number" min="50" max="20000" step="50" value="500" inputmode="numeric" />
+
+          <nav class="rail-nav" aria-label="Workspace views">
+            <button type="button" data-goto="view-overview" class="active"><span class="n"></span>Overview</button>
+            <button type="button" data-goto="view-flow"><span class="n"></span>Settlement flow</button>
+            <button type="button" data-goto="view-orders"><span class="n"></span>Orders</button>
+            <button type="button" data-goto="view-risk"><span class="n"></span>Risk &amp; telemetry</button>
+          </nav>
+
+          <div class="rail-sep"></div>
+
+          <div class="rail-form">
+            <span class="rail-label">New lot</span>
+            <div class="field">
+              <label for="crop">Crop</label>
+              <select id="crop">
+                <option value="Cassava" data-p="350">Cassava · Edo</option>
+                <option value="Plantain" data-p="220">Plantain · Ondo</option>
+                <option value="Tomato" data-p="480">Tomato · Edo</option>
+                <option value="Yam" data-p="410">Yam · Ondo</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="row2">
+                <div>
+                  <label for="lotKg">Lot (kg)</label>
+                  <input id="lotKg" type="number" min="50" max="20000" step="50" value="500" inputmode="numeric" />
+                </div>
+                <div>
+                  <label for="price">₦/kg</label>
+                  <input id="price" type="number" min="20" max="5000" step="10" value="350" inputmode="numeric" />
+                </div>
               </div>
-              <div>
-                <label for="price">Price (₦/kg)</label>
-                <input id="price" type="number" min="20" max="5000" step="10" value="350" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <label for="orderKg">Buyer order (kg)</label>
+              <input id="orderKg" type="number" min="10" max="20000" step="10" value="200" inputmode="numeric" />
+            </div>
+            <div class="field">
+              <div class="slider-top">
+                <label for="moist" style="margin:0">Moisture</label>
+                <span class="slider-val" id="moistVal">13.0%</span>
               </div>
-            </div>
-          </div>
-          <div class="field">
-            <label for="orderKg">Buyer order (kg)</label>
-            <input id="orderKg" type="number" min="10" max="20000" step="10" value="200" inputmode="numeric" />
-          </div>
-
-          <div class="divider"></div>
-
-          <h4>Moisture telemetry</h4>
-          <div class="field">
-            <div class="slider-top">
-              <label for="moist" style="margin:0">Reading</label>
-              <span class="slider-val" id="moistVal">13.0%</span>
-            </div>
-            <input id="moist" type="range" min="8" max="26" step="0.5" value="13" aria-label="Moisture reading percentage" />
-            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:4px">
-              <span>dry</span><span>15%</span><span>20%</span><span>wet</span>
+              <input id="moist" type="range" min="8" max="26" step="0.5" value="13" aria-label="Moisture reading percentage" />
             </div>
           </div>
 
-          <div class="divider"></div>
+          <div class="rail-sep"></div>
 
-          <h4>Run the flow</h4>
           <div class="actions">
-            <button class="stepbtn" id="s1" type="button"><span class="idx">1</span><span class="lbl">Publish harvest lot</span></button>
-            <button class="stepbtn" id="s2" type="button" disabled><span class="idx">2</span><span class="lbl">Place buyer order</span></button>
+            <button class="stepbtn" id="s1" type="button"><span class="idx">1</span><span class="lbl">Publish lot</span></button>
+            <button class="stepbtn" id="s2" type="button" disabled><span class="idx">2</span><span class="lbl">Place order</span></button>
             <button class="stepbtn" id="s3" type="button" disabled><span class="idx">3</span><span class="lbl">Fund escrow</span></button>
-            <button class="stepbtn" id="s4" type="button" disabled><span class="idx">4</span><span class="lbl">Send moisture reading</span></button>
-            <button class="stepbtn" id="s5" type="button" disabled><span class="idx">5</span><span class="lbl">Release escrow to co-op</span></button>
+            <button class="stepbtn" id="s4" type="button" disabled><span class="idx">4</span><span class="lbl">Send telemetry</span></button>
+            <button class="stepbtn" id="s5" type="button" disabled><span class="idx">5</span><span class="lbl">Release payout</span></button>
           </div>
         </aside>
 
-        <!-- ============ OUTPUT ============ -->
-        <div class="demo-out">
-          <!-- pipeline -->
-          <div class="pipe" id="pipe" aria-hidden="true">
-            <div class="pnode" data-step="1"><span class="knob">1</span><span class="plabel">Lot<br>published</span></div>
-            <span class="plink" data-link="1"></span>
-            <div class="pnode" data-step="2"><span class="knob">2</span><span class="plabel">Order<br>placed</span></div>
-            <span class="plink" data-link="2"></span>
-            <div class="pnode" data-step="3"><span class="knob">3</span><span class="plabel">Escrow<br>funded</span></div>
-            <span class="plink" data-link="3"></span>
-            <div class="pnode" data-step="4"><span class="knob">4</span><span class="plabel">Risk<br>checked</span></div>
-            <span class="plink" data-link="4"></span>
-            <div class="pnode" data-step="5"><span class="knob">5</span><span class="plabel">Settled</span></div>
-          </div>
+        <!-- ============ MAIN ============ -->
+        <main class="app-main" id="appMain">
+          <!-- OVERVIEW -->
+          <section class="view" id="view-overview">
+            <div class="view-head"><h3>Overview</h3><span id="ovNote">no settled value yet</span></div>
 
-          <!-- KPI tiles -->
-          <div class="tiles">
-            <div class="tile">
-              <span>Gross GMV</span><b id="tGmv">₦0</b>
-              <i class="bar ink"><b id="bGmv"></b></i>
+            <div class="kpis">
+              <div class="kpi"><span>Gross GMV</span><b id="tGmv">₦0</b><i class="bar ink"><b id="bGmv"></b></i></div>
+              <div class="kpi"><span>Platform fee</span><b class="pos" id="tRev">₦0</b><i class="bar lime"><b id="bRev"></b></i></div>
+              <div class="kpi"><span>Co-op payout</span><b id="tNet">₦0</b><i class="bar"><b id="bNet"></b></i></div>
+              <div class="kpi"><span>Stock left</span><b id="tStock">0 kg</b><i class="bar"><b id="bStock"></b></i></div>
             </div>
-            <div class="tile">
-              <span>Platform fee</span><b class="pos" id="tRev">₦0</b>
-              <i class="bar lime"><b id="bRev"></b></i>
-            </div>
-            <div class="tile">
-              <span>Co-op payout</span><b id="tNet">₦0</b>
-              <i class="bar"><b id="bNet"></b></i>
-            </div>
-            <div class="tile">
-              <span>Stock left</span><b id="tStock">0 kg</b>
-              <i class="bar"><b id="bStock"></b></i>
-            </div>
-          </div>
 
-          <!-- visuals -->
-          <div class="viz-row">
-            <div class="viz">
-              <span class="viz-head">Fee split on settled value</span>
-              <svg class="donut" viewBox="0 0 120 120" aria-hidden="true">
-                <circle class="track" cx="60" cy="60" r="48" fill="none" stroke-width="13" />
-                <circle id="donutNet" class="seg-net" cx="60" cy="60" r="48" fill="none" stroke="#0C2A1E"
-                        stroke-width="13" stroke-dasharray="0 302" transform="rotate(-90 60 60)" />
-                <circle id="donutFee" class="seg-fee" cx="60" cy="60" r="48" fill="none" stroke="#C4F16A"
-                        stroke-width="13" stroke-dasharray="0 302" transform="rotate(-90 60 60)" />
-                <text class="donut-mid" id="donutMid" x="60" y="60" text-anchor="middle" dominant-baseline="middle">0%</text>
-                <text class="donut-sub" x="60" y="74" text-anchor="middle">PLATFORM</text>
-              </svg>
-              <div class="viz-legend">
-                <span><i style="background:#0C2A1E"></i>Co-op</span>
-                <span><i style="background:#C4F16A"></i>AgriLedger</span>
+            <div class="charts">
+              <div class="chart-card">
+                <div class="chart-head"><span>Order value &amp; take-rate</span><em id="areaNote">₦0</em></div>
+                <canvas id="cvArea" aria-label="Order value over time" role="img"></canvas>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head"><span>Fee split</span><em id="donutNote">5.0%</em></div>
+                <canvas id="cvDonut" aria-label="Fee split between co-op and platform" role="img"></canvas>
               </div>
             </div>
+          </section>
 
-            <div class="viz">
-              <span class="viz-head">Spoilage risk</span>
-              <svg class="gauge" viewBox="0 0 180 104" aria-hidden="true">
-                <path class="zone low" id="zoneLow" d="" />
-                <path class="zone mod" id="zoneMod" d="" />
-                <path class="zone high" id="zoneHigh" d="" />
-                <g id="needle">
-                  <line class="needle" x1="90" y1="88" x2="32" y2="88" />
-                </g>
-                <circle class="hub-ring" cx="90" cy="88" r="5" />
-                <circle class="hub" cx="90" cy="88" r="2.2" />
-              </svg>
-              <div class="gauge-foot">
-                <b id="riskPct">13.0%</b>
-                <span class="badge low" id="riskTag">low</span>
+          <!-- FLOW -->
+          <section class="view" id="view-flow">
+            <div class="view-head"><h3>Settlement flow</h3><span id="flowNote">step 1 of 5</span></div>
+            <div class="chart-card">
+              <div class="pipe" aria-hidden="true">
+                <div class="pnode" data-step="1"><span class="knob">1</span><span class="plabel">Lot<br>published</span></div>
+                <span class="plink" data-link="1"></span>
+                <div class="pnode" data-step="2"><span class="knob">2</span><span class="plabel">Order<br>placed</span></div>
+                <span class="plink" data-link="2"></span>
+                <div class="pnode" data-step="3"><span class="knob">3</span><span class="plabel">Escrow<br>funded</span></div>
+                <span class="plink" data-link="3"></span>
+                <div class="pnode" data-step="4"><span class="knob">4</span><span class="plabel">Risk<br>checked</span></div>
+                <span class="plink" data-link="4"></span>
+                <div class="pnode" data-step="5"><span class="knob">5</span><span class="plabel">Settled</span></div>
               </div>
             </div>
-          </div>
+          </section>
 
-          <!-- ledger -->
-          <div class="ledger-wrap">
-            <div class="ledger-head">
-              <span>Order ledger</span>
-              <button class="mini-btn" id="csvBtn" type="button" disabled title="Available once the ledger has an order">⤓ export csv</button>
+          <!-- ORDERS -->
+          <section class="view" id="view-orders">
+            <div class="view-head"><h3>Orders</h3><span id="ordersNote">0 orders</span></div>
+            <div class="ledger-wrap">
+              <div class="ledger-head">
+                <span>Order ledger</span>
+                <button class="mini-btn" id="csvBtn" type="button" disabled title="Available once the ledger has an order">⤓ export csv</button>
+              </div>
+              <table class="ledger">
+                <thead>
+                  <tr><th>Buyer</th><th>Qty</th><th>Gross</th><th>Fee 5%</th><th>Net to co-op</th><th>Escrow</th></tr>
+                </thead>
+                <tbody id="ledgerBody">
+                  <tr class="empty"><td colspan="6">No orders yet — publish a lot, then place an order.</td></tr>
+                </tbody>
+              </table>
             </div>
-            <table class="ledger">
-              <thead>
-                <tr>
-                  <th>Buyer</th>
-                  <th>Qty</th>
-                  <th>Gross</th>
-                  <th>Fee 5%</th>
-                  <th>Net to co-op</th>
-                  <th>Escrow</th>
-                </tr>
-              </thead>
-              <tbody id="ledgerBody">
-                <tr class="empty"><td colspan="6">No orders yet — publish a lot, then place an order.</td></tr>
-              </tbody>
-            </table>
-          </div>
+          </section>
 
-          <div class="log" id="log" aria-live="polite"></div>
-        </div>
+          <!-- RISK -->
+          <section class="view" id="view-risk">
+            <div class="view-head"><h3>Risk &amp; telemetry</h3><span id="riskNote">low</span></div>
+            <div class="charts">
+              <div class="chart-card">
+                <div class="chart-head"><span>Spoilage risk</span><em id="gaugeNote">13.0% moisture</em></div>
+                <canvas id="cvGauge" aria-label="Spoilage risk gauge" role="img"></canvas>
+                <div class="gauge-foot">
+                  <b id="riskPct">13.0%</b>
+                  <span class="badge low" id="riskTag">low</span>
+                </div>
+              </div>
+              <div class="chart-card">
+                <div class="chart-head"><span>Event log</span><em>api calls</em></div>
+                <div class="log" id="log" aria-live="polite"></div>
+              </div>
+            </div>
+          </section>
+        </main>
       </div>
     </div>
+
 
     <!-- API surface -->
     <div class="card reveal" id="api" style="margin-top:22px">
       <span class="num">API SURFACE</span>
-      <h3 style="margin-bottom:6px">Eight endpoints. The same contract this demo just executed.</h3>
+      <h3 style="margin-bottom:6px">Eight endpoints. The same contract this workspace just executed.</h3>
       <p class="muted" style="font-size:13.5px;margin-bottom:18px">
         FastAPI, typed request/response models, an in-memory store for demos and a Postgres/Supabase
         schema for production. Interactive OpenAPI docs are served at <code>/docs</code> when the API is running.
@@ -662,10 +705,9 @@
       </div>
     </div>
 
-    <p class="fineprint" style="max-width:70ch">
-      Runs entirely client-side against a fixed 5.0% fee rate, mirroring <code>POST /listings/</code>,
-      <code>POST /orders/</code>, <code>PATCH /orders/&#123;id&#125;/escrow</code> and <code>POST /telemetry/</code>.
-      The production API is a FastAPI service with the same contract.
+    <p class="fineprint" style="max-width:72ch">
+      A real workspace, not a mockup: the fee arithmetic, escrow state machine and moisture thresholds are
+      the same ones the FastAPI service applies. Charts render on canvas at device pixel density.
     </p>
   </div>
 </section>
@@ -953,7 +995,7 @@
     return "₦" + Math.round(n);
   };
 
-  /* ---------------------------- DEMO ---------------------------- */
+  /* ---------------------------- APP / DEMO ---------------------------- */
   var DEMO_FEE = 0.05;
   var REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var _now = (window.performance && window.performance.now)
@@ -962,38 +1004,13 @@
   var raf = window.requestAnimationFrame
     ? window.requestAnimationFrame.bind(window)
     : function (fn) { return setTimeout(function () { fn(_now()); }, 16); };
+  var APP = document.getElementById("app");
 
-  var money = function (n) { return "\u20a6" + Math.round(n).toLocaleString("en-NG"); };
-  var mass  = function (n) { return Math.round(n).toLocaleString("en-NG") + " kg"; };
-  var short = function (n) {
-    if (n >= 1e6) return "\u20a6" + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "m";
-    if (n >= 1e5) return "\u20a6" + Math.round(n / 1e3) + "k";
-    return money(n);
-  };
+  if (APP) {
+    var $ = function (id) { return document.getElementById(id); };
 
-  /* smooth number tweening, one token per element so stale frames stop */
-  var _tokens = {}, _last = {};
-  function tween(id, to, draw, dur) {
-    var from = typeof _last[id] === "number" ? _last[id] : 0;
-    _last[id] = to;
-    var tk = (_tokens[id] || 0) + 1;
-    _tokens[id] = tk;
-    if (REDUCE || from === to) { draw(to); return; }
-    var t0 = _now(), d = dur || 460;
-    function frame(t) {
-      if (_tokens[id] !== tk) return;
-      var p = Math.min(1, (t - t0) / d);
-      var e = 1 - Math.pow(1 - p, 3);
-      draw(from + (to - from) * e);
-      if (p < 1) raf(frame);
-    }
-    raf(frame);
-  }
-
-  var $ = function (id) { return document.getElementById(id); };
-
-  if ($("s1") && $("pipe")) {
     var D = {
+      main: $("appMain"),
       crop: $("crop"), lotKg: $("lotKg"), price: $("price"), orderKg: $("orderKg"),
       moist: $("moist"), moistVal: $("moistVal"),
       s1: $("s1"), s2: $("s2"), s3: $("s3"), s4: $("s4"), s5: $("s5"),
@@ -1001,18 +1018,324 @@
       lotChip: $("lotChip"),
       tGmv: $("tGmv"), tRev: $("tRev"), tNet: $("tNet"), tStock: $("tStock"),
       bGmv: $("bGmv"), bRev: $("bRev"), bNet: $("bNet"), bStock: $("bStock"),
-      donutNet: $("donutNet"), donutFee: $("donutFee"), donutMid: $("donutMid"),
-      needle: $("needle"), riskPct: $("riskPct"), riskTag: $("riskTag"),
+      cvArea: $("cvArea"), cvDonut: $("cvDonut"), cvGauge: $("cvGauge"),
+      areaNote: $("areaNote"), donutNote: $("donutNote"), gaugeNote: $("gaugeNote"),
+      ovNote: $("ovNote"), flowNote: $("flowNote"), ordersNote: $("ordersNote"), riskNote: $("riskNote"),
+      riskPct: $("riskPct"), riskTag: $("riskTag"),
       body: $("ledgerBody"), log: $("log"),
       nodes: document.querySelectorAll(".pnode"),
-      links: document.querySelectorAll(".plink")
+      links: document.querySelectorAll(".plink"),
+      navBtns: document.querySelectorAll(".rail-nav button")
     };
 
-    var TONES = { low: "low", moderate: "moderate", high: "high" };
-    var S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0 };
-    var running = false, timers = [];
+    var INK = "#10231A", FOREST = "#0C2A1E", LEAF = "#1F7A46", LIME = "#C4F16A";
+    var LINE = "#EDE8DA", MUTED = "#6B7B71", RED = "#A32B1E", AMBER = "#B4630A";
 
-    /* ---------- log ---------- */
+    var S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0, series: [0] };
+    var shown = { gmv: 0, fee: 0, net: 0, pct: 13, stock: 0 };
+    var animId = 0, running = false, timers = [];
+
+    var money = function (n) { return "\u20a6" + Math.round(n).toLocaleString("en-NG"); };
+    var mass = function (n) { return Math.round(n).toLocaleString("en-NG") + " kg"; };
+    var shortN = function (n) {
+      if (n >= 1e6) return "\u20a6" + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "m";
+      if (n >= 1e5) return "\u20a6" + Math.round(n / 1e3) + "k";
+      return "\u20a6" + Math.round(n);
+    };
+
+    /* ---------------- canvas plumbing ---------------- */
+    function surface(cv) {
+      if (!cv || typeof cv.getContext !== "function") return null;
+      var dpr = window.devicePixelRatio || 1;
+      var rect = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { width: 0, height: 0 };
+      var w = Math.round(rect.width || cv.clientWidth || 340);
+      var h = Math.round(rect.height || cv.clientHeight || 184);
+      w = Math.max(80, w); h = Math.max(60, h);
+      var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+      if (cv.width !== bw) cv.width = bw;
+      if (cv.height !== bh) cv.height = bh;
+      var ctx = null;
+      try { ctx = cv.getContext("2d"); } catch (e) { ctx = null; }
+      if (!ctx) return null;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      return { ctx: ctx, w: w, h: h };
+    }
+
+    /* ---------------- area chart ---------------- */
+    function drawArea(series, scale) {
+      var c = surface(D.cvArea);
+      if (!c) return;
+      var ctx = c.ctx, W = c.w, H = c.h;
+      var padL = 40, padR = 10, padT = 12, padB = 20;
+      var plotW = W - padL - padR, plotH = H - padT - padB;
+
+      var maxV = 0;
+      for (var i = 0; i < series.length; i++) if (series[i] > maxV) maxV = series[i];
+      maxV = maxV || 1;
+
+      ctx.font = "10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textBaseline = "middle";
+
+      // grid
+      for (var g = 0; g <= 3; g++) {
+        var y = padT + (plotH * g) / 3;
+        ctx.beginPath();
+        ctx.strokeStyle = g === 3 ? "#DCD6C6" : LINE;
+        ctx.lineWidth = 1;
+        ctx.moveTo(padL, y + .5);
+        ctx.lineTo(padL + plotW, y + .5);
+        ctx.stroke();
+
+        var val = maxV * (1 - g / 3);
+        ctx.fillStyle = MUTED;
+        ctx.textAlign = "right";
+        ctx.fillText(val >= 1000 ? shortN(val).replace("\u20a6", "\u20a6") : "\u20a60", padL - 6, y);
+      }
+
+      if (!series.length || (series.length === 1 && series[0] === 0)) {
+        ctx.fillStyle = "#9AA79F";
+        ctx.textAlign = "center";
+        ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+        ctx.fillText("Place an order to plot settled value", padL + plotW / 2, padT + plotH / 2);
+        return;
+      }
+
+      var n = series.length;
+      var pts = [];
+      for (var p = 0; p < n; p++) {
+        var x = padL + (n === 1 ? plotW : (plotW * p) / (n - 1));
+        var v = series[p] * scale;
+        var yy = padT + plotH - (plotH * v) / maxV;
+        pts.push([x, yy]);
+      }
+
+      // area
+      var grad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+      grad.addColorStop(0, "rgba(31,122,70,0.22)");
+      grad.addColorStop(1, "rgba(31,122,70,0.01)");
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], padT + plotH);
+      for (var q = 0; q < pts.length; q++) ctx.lineTo(pts[q][0], pts[q][1]);
+      ctx.lineTo(pts[pts.length - 1][0], padT + plotH);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // line
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (var r = 1; r < pts.length; r++) ctx.lineTo(pts[r][0], pts[r][1]);
+      ctx.strokeStyle = LEAF;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      // last point
+      var last = pts[pts.length - 1];
+      ctx.beginPath();
+      ctx.arc(last[0], last[1], 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.strokeStyle = LEAF;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // x labels
+      ctx.fillStyle = MUTED;
+      ctx.textAlign = "center";
+      ctx.font = "9.5px ui-monospace, monospace";
+      ctx.fillText("lot", padL, H - 7);
+      if (n > 2) ctx.fillText("order " + (n - 1), padL + plotW / 2 + 14, H - 7);
+      ctx.textAlign = "right";
+      ctx.fillText("now", padL + plotW, H - 7);
+    }
+
+    /* ---------------- donut ---------------- */
+    function drawDonut(fee, net, scale) {
+      var c = surface(D.cvDonut);
+      if (!c) return;
+      var ctx = c.ctx, W = c.w, H = c.h;
+      var cx = W / 2, cy = H / 2 + 2;
+      var R = Math.min(W, H) * 0.34;
+      var lw = Math.max(11, R * 0.30);
+      var total = fee + net;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.strokeStyle = LINE;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+
+      if (total > 0) {
+        var fNet = (net / total) * scale;
+        var fFee = (fee / total) * scale;
+        var start = -Math.PI / 2;
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, start, start + Math.PI * 2 * fNet);
+        ctx.strokeStyle = FOREST;
+        ctx.lineWidth = lw;
+        ctx.lineCap = "butt";
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, start + Math.PI * 2 * fNet, start + Math.PI * 2 * (fNet + fFee));
+        ctx.strokeStyle = LIME;
+        ctx.lineWidth = lw;
+        ctx.stroke();
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = INK;
+      ctx.font = "600 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(total > 0 ? shortN(fee) : "5.0%", cx, cy - 4);
+      ctx.fillStyle = MUTED;
+      ctx.font = "8px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillText("PLATFORM FEE", cx, cy + 12);
+
+      // legend
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.font = "9.5px ui-sans-serif, system-ui, sans-serif";
+      var ly = H - 12, lx = Math.max(6, cx - R - 4);
+      ctx.fillStyle = FOREST; ctx.fillRect(lx, ly - 4, 7, 7);
+      ctx.fillStyle = MUTED; ctx.fillText("co-op", lx + 11, ly);
+      ctx.fillStyle = LIME; ctx.fillRect(lx + 56, ly - 4, 7, 7);
+      ctx.fillStyle = MUTED; ctx.fillText("platform", lx + 67, ly);
+    }
+
+    /* ---------------- gauge ---------------- */
+    var G0 = 8, G1 = 26;
+    function angleFor(pct) {
+      var t = (Math.min(G1, Math.max(G0, pct)) - G0) / (G1 - G0);
+      return Math.PI - t * Math.PI;
+    }
+
+    function drawGauge(pct) {
+      var c = surface(D.cvGauge);
+      if (!c) return;
+      var ctx = c.ctx, W = c.w, H = c.h;
+      var cx = W / 2, cy = H * 0.82;
+      var R = Math.min(W * 0.42, H * 0.72);
+      var lw = Math.max(9, R * 0.16);
+
+      function seg(fromPct, toPct, color) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, angleFor(fromPct), angleFor(toPct), true);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.lineCap = "butt";
+        ctx.stroke();
+      }
+      seg(8, 15, "#CFE6D4");
+      seg(15, 20, "#F2DFBB");
+      seg(20, 26, "#F1CDC5");
+
+      // ticks
+      ctx.strokeStyle = "#D6D0C0";
+      ctx.lineWidth = 1;
+      for (var t = 0; t <= 6; t++) {
+        var a = Math.PI - (t / 6) * Math.PI;
+        var r1 = R - lw / 2 - 4, r2 = r1 - 5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * r1, cy - Math.sin(a) * r1);
+        ctx.lineTo(cx + Math.cos(a) * r2, cy - Math.sin(a) * r2);
+        ctx.stroke();
+      }
+
+      // needle
+      var a2 = angleFor(pct);
+      var tipX = cx + Math.cos(a2) * (R - lw * 0.75);
+      var tipY = cy - Math.sin(a2) * (R - lw * 0.75);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(tipX, tipY);
+      ctx.strokeStyle = pct >= 20 ? RED : pct >= 15 ? AMBER : FOREST;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fillStyle = "#fff";
+      ctx.fill();
+      ctx.strokeStyle = FOREST;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // readout
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = INK;
+      ctx.font = "600 17px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(Number(pct).toFixed(1) + "%", cx, cy - R * 0.42);
+      ctx.fillStyle = MUTED;
+      ctx.font = "8.5px ui-sans-serif, system-ui, sans-serif";
+      ctx.fillText("MOISTURE", cx, cy - R * 0.42 + 14);
+
+      // scale labels
+      ctx.fillStyle = "#9AA79F";
+      ctx.font = "9px ui-monospace, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText("8", cx - R - 2, cy + 12);
+      ctx.textAlign = "right";
+      ctx.fillText("26", cx + R + 2, cy + 12);
+    }
+
+    function paint() {
+      D.tGmv.textContent = money(shown.gmv);
+      D.tRev.textContent = money(shown.fee);
+      D.tNet.textContent = money(shown.net);
+      D.tStock.textContent = mass(shown.stock);
+
+      var lotValue = S.lot ? S.lot.total * S.lot.price : 0;
+      var pctOf = function (a, b) { return b > 0 ? Math.min(100, (a / b) * 100) : 0; };
+      D.bGmv.style.width = pctOf(shown.gmv, lotValue) + "%";
+      D.bRev.style.width = pctOf(shown.fee, shown.gmv) + "%";
+      D.bNet.style.width = pctOf(shown.net, shown.gmv) + "%";
+      D.bStock.style.width = pctOf(shown.stock, S.lot ? S.lot.total : 0) + "%";
+
+      var scale = S.gmv > 0 ? shown.gmv / S.gmv : 0;
+      drawArea(S.series, scale);
+      drawDonut(shown.fee, shown.net, scale);
+      drawGauge(shown.pct);
+
+      D.areaNote.textContent = shortN(shown.gmv);
+      D.donutNote.textContent = S.gmv > 0 ? "5.0% of gross" : "5.0%";
+      D.gaugeNote.textContent = Number(shown.pct).toFixed(1) + "% moisture";
+      D.riskPct.textContent = Number(shown.pct).toFixed(1) + "%";
+    }
+
+    function animateCharts() {
+      var target = {
+        gmv: S.gmv, fee: S.fee, net: S.net,
+        pct: Number(D.moist.value),
+        stock: S.lot ? S.lot.remaining : 0
+      };
+      var from = { gmv: shown.gmv, fee: shown.fee, net: shown.net, pct: shown.pct, stock: shown.stock };
+      var id = ++animId;
+      var dur = REDUCE ? 0 : 520;
+      var t0 = _now();
+
+      function frame(t) {
+        if (id !== animId) return;
+        var p = dur > 0 ? Math.min(1, (t - t0) / dur) : 1;
+        var e = 1 - Math.pow(1 - p, 3);
+        shown.gmv = from.gmv + (target.gmv - from.gmv) * e;
+        shown.fee = from.fee + (target.fee - from.fee) * e;
+        shown.net = from.net + (target.net - from.net) * e;
+        shown.pct = from.pct + (target.pct - from.pct) * e;
+        shown.stock = from.stock + (target.stock - from.stock) * e;
+        paint();
+        if (p < 1) raf(frame);
+        else { shown.gmv = target.gmv; shown.fee = target.fee; shown.net = target.net; shown.pct = target.pct; shown.stock = target.stock; paint(); }
+      }
+      raf(frame);
+    }
+
+    /* ---------------- log ---------------- */
     function say(msg, tone) {
       var row = document.createElement("div");
       var t = document.createElement("span");
@@ -1020,89 +1343,19 @@
       var d = new Date();
       t.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
         .map(function (v) { return String(v).padStart(2, "0"); }).join(":");
-      var mtxt = document.createElement("span");
-      mtxt.className = "m" + (tone ? " " + tone : "");
-      mtxt.textContent = msg;
-      row.appendChild(t);
-      row.appendChild(mtxt);
+      var m = document.createElement("span");
+      m.className = "m" + (tone ? " " + tone : "");
+      m.textContent = msg;
+      row.appendChild(t); row.appendChild(m);
       D.log.appendChild(row);
       D.log.scrollTop = D.log.scrollHeight;
     }
 
-    /* ---------- risk ---------- */
-    function riskOf(pct) {
-      return pct >= 20 ? "high" : pct >= 15 ? "moderate" : "low";
-    }
+    function riskOf(pct) { return pct >= 20 ? "high" : pct >= 15 ? "moderate" : "low"; }
 
-    /* ---------- gauge ---------- */
-    var GX = 90, GY = 88, GR = 68;
-    function polar(r, deg) {
-      var a = deg * Math.PI / 180;
-      return [GX + r * Math.cos(a), GY - r * Math.sin(a)];
-    }
-    function arcPath(r, d1, d2) {
-      var p1 = polar(r, d1), p2 = polar(r, d2);
-      return "M" + p1[0].toFixed(1) + " " + p1[1].toFixed(1) +
-             " A" + r + " " + r + " 0 0 1 " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
-    }
-    $("zoneLow").setAttribute("d", arcPath(GR, 180, 110));
-    $("zoneMod").setAttribute("d", arcPath(GR, 110, 60));
-    $("zoneHigh").setAttribute("d", arcPath(GR, 60, 0));
-
-    var NEEDLE = document.querySelector(".gauge .needle");
-
-    function updateGauge(pct) {
-      var clamped = Math.min(26, Math.max(8, pct));
-      var rot = ((clamped - 8) / 18) * 180;
-      tween("needle", rot, function (v) {
-        D.needle.setAttribute("transform", "rotate(" + v.toFixed(2) + " " + GX + " " + GY + ")");
-      }, 320);
-
-      var risk = riskOf(pct);
-      D.riskPct.textContent = Number(pct).toFixed(1) + "%";
-      D.riskTag.className = "badge " + TONES[risk];
-      D.riskTag.textContent = risk;
-      if (NEEDLE) {
-        NEEDLE.style.stroke = risk === "high" ? "#A32B1E" : risk === "moderate" ? "#B4630A" : "#0C2A1E";
-      }
-    }
-
-    /* ---------- render ---------- */
+    /* ---------------- render ---------------- */
     function render() {
       var hasLot = !!S.lot;
-      var lotValue = hasLot ? S.lot.total * S.lot.price : 0;
-      var remaining = hasLot ? S.lot.remaining : 0;
-
-      tween("tGmv", S.gmv, function (v) { D.tGmv.textContent = money(v); });
-      tween("tRev", S.fee, function (v) { D.tRev.textContent = money(v); });
-      tween("tNet", S.net, function (v) { D.tNet.textContent = money(v); });
-      tween("tStock", remaining, function (v) { D.tStock.textContent = mass(v); });
-
-      var pct = function (num, den) { return den > 0 ? Math.min(100, (num / den) * 100) : 0; };
-      D.bGmv.style.width = pct(S.gmv, lotValue) + "%";
-      D.bRev.style.width = pct(S.fee, S.gmv) + "%";
-      D.bNet.style.width = pct(S.net, S.gmv) + "%";
-      D.bStock.style.width = pct(remaining, lotValue / (S.lot ? S.lot.price : 1) || 1) + "%";
-
-      /* donut */
-      var C = 301.6;
-      var netLen = S.gmv > 0 ? C * (S.net / S.gmv) : 0;
-      var feeLen = S.gmv > 0 ? C * (S.fee / S.gmv) : 0;
-      D.donutNet.setAttribute("stroke-dasharray", netLen.toFixed(2) + " " + C);
-      D.donutFee.setAttribute("stroke-dasharray", feeLen.toFixed(2) + " " + C);
-      D.donutFee.setAttribute("stroke-dashoffset", (-netLen).toFixed(2));
-      D.donutMid.textContent = S.fee > 0 ? short(S.fee) : "5.0%";
-
-      /* lot chip */
-      if (hasLot) {
-        D.lotChip.style.display = "inline-flex";
-        D.lotChip.className = "badge " + TONES[S.lot.risk];
-        D.lotChip.textContent = S.lot.crop + " \u00b7 " + S.lot.risk;
-      } else {
-        D.lotChip.style.display = "none";
-      }
-
-      /* pipeline */
       var funded = S.orders.some(function (o) { return o.escrow === "funded" || o.escrow === "released"; });
       var released = S.orders.some(function (o) { return o.escrow === "released"; });
       var checked = hasLot && S.lot.readings > 0;
@@ -1111,30 +1364,19 @@
       var firstOpen = steps.indexOf(false);
 
       for (var i = 0; i < D.nodes.length; i++) {
-        var n = D.nodes[i];
-        var done = steps[i];
+        var n = D.nodes[i], done = steps[i];
         n.classList.toggle("is-done", done && !(i === 3 && warn));
         n.classList.toggle("is-warn", i === 3 && !!warn && done);
         n.classList.toggle("is-active", !done && i === firstOpen);
-        var knob = n.querySelector(".knob");
-        knob.textContent = done ? "\u2713" : String(i + 1);
+        n.querySelector(".knob").textContent = done ? "\u2713" : String(i + 1);
       }
-      for (var j = 0; j < D.links.length; j++) {
-        D.links[j].classList.toggle("is-done", !!steps[j + 1]);
-      }
+      for (var j = 0; j < D.links.length; j++) D.links[j].classList.toggle("is-done", !!steps[j + 1]);
 
-      /* action buttons */
       var pending = S.orders.filter(function (o) { return o.escrow === "pending"; }).length;
-      var fundedCount = S.orders.filter(function (o) { return o.escrow === "funded"; }).length;
+      var fundedOnly = S.orders.filter(function (o) { return o.escrow === "funded"; }).length;
 
-      var avail = {
-        1: !hasLot,
-        2: hasLot && S.lot.remaining > 0 && S.lot.status === "available",
-        3: pending > 0,
-        4: hasLot,
-        5: fundedCount > 0
-      };
-      var marks = [hasLot, S.orders.length > 0, funded, checked, released];
+      var avail = { 1: !hasLot, 2: hasLot && S.lot.remaining > 0 && S.lot.status === "available", 3: pending > 0, 4: hasLot, 5: fundedOnly > 0 };
+      var marks = steps;
       [D.s1, D.s2, D.s3, D.s4, D.s5].forEach(function (btn, idx) {
         btn.disabled = !avail[idx + 1];
         btn.classList.toggle("done", !!marks[idx]);
@@ -1143,19 +1385,36 @@
 
       D.csv.disabled = S.orders.length === 0;
 
-      /* ledger */
+      if (hasLot) {
+        D.lotChip.style.display = "inline-flex";
+        D.lotChip.className = "badge " + S.lot.risk;
+        D.lotChip.textContent = S.lot.crop + " \u00b7 " + S.lot.risk;
+      } else {
+        D.lotChip.style.display = "none";
+      }
+
+      var risk = riskOf(Number(D.moist.value));
+      D.riskTag.className = "badge " + risk;
+      D.riskTag.textContent = risk;
+      D.riskNote.textContent = hasLot ? S.lot.risk + " risk" : "no lot";
+      D.ordersNote.textContent = S.orders.length + (S.orders.length === 1 ? " order" : " orders");
+      D.flowNote.textContent = "step " + (firstOpen === -1 ? 5 : firstOpen + 1) + " of 5";
+      D.ovNote.textContent = S.gmv > 0 ? shortN(S.gmv) + " settled" : "no settled value yet";
+
       if (!S.orders.length) {
         D.body.innerHTML = '<tr class="empty"><td colspan="6">No orders yet \u2014 publish a lot, then place an order.</td></tr>';
       } else {
         D.body.innerHTML = S.orders.map(function (o) {
           return "<tr><td>" + o.buyer + "</td><td>" + mass(o.qty) + "</td><td>" + money(o.gross) +
-            "</td><td style=\"color:var(--leaf)\">" + money(o.fee) + "</td><td>" + money(o.net) +
-            "</td><td><span class=\"badge " + o.escrow + "\">" + o.escrow + "</span></td></tr>";
+            '</td><td style="color:var(--leaf)">' + money(o.fee) + "</td><td>" + money(o.net) +
+            '</td><td><span class="badge ' + o.escrow + '">' + o.escrow + "</span></td></tr>";
         }).join("");
       }
+
+      animateCharts();
     }
 
-    /* ---------- actions ---------- */
+    /* ---------------- actions ---------------- */
     function cropPrice() {
       var opt = D.crop.options[D.crop.selectedIndex];
       return Number(opt.getAttribute("data-p")) || 300;
@@ -1165,14 +1424,10 @@
       if (S.lot) return;
       var total = Math.max(50, Number(D.lotKg.value) || 500);
       var price = Math.max(20, Number(D.price.value) || 350);
-      S.lot = {
-        crop: D.crop.value, total: total, remaining: total, price: price,
-        readings: 0, status: "available", risk: "low"
-      };
+      S.lot = { crop: D.crop.value, total: total, remaining: total, price: price, readings: 0, status: "available", risk: "low" };
       D.orderKg.max = String(total);
       if (Number(D.orderKg.value) > total) D.orderKg.value = String(total);
-      say("POST /farms/ \u2192 co-op verified \u00b7 POST /listings/ \u2192 " + S.lot.crop + " " +
-          mass(total) + " @ " + money(price) + "/kg \u00b7 moisture " + Number(D.moist.value).toFixed(1) + "%", "good");
+      say("POST /listings/ \u2192 " + S.lot.crop + " " + mass(total) + " @ " + money(price) + "/kg", "good");
       render();
     }
 
@@ -1189,10 +1444,9 @@
 
       S.orders.push({ id: S.seq, buyer: "Benin Cold Hub", qty: qty, gross: gross, fee: fee, net: net, escrow: "pending" });
       S.gmv += gross; S.fee += fee; S.net += net;
+      S.series.push(S.gmv);
 
-      say("POST /orders/ \u2192 " + mass(qty) + " \u00b7 gross " + money(gross) +
-          " \u00b7 fee " + money(fee) + " \u00b7 net " + money(net), "good");
-      say("PATCH /orders/{id}/escrow \u2192 pending");
+      say("POST /orders/ \u2192 " + mass(qty) + " \u00b7 gross " + money(gross) + " \u00b7 fee " + money(fee), "good");
       render();
     }
 
@@ -1201,7 +1455,7 @@
       if (!pend.length) return;
       var sum = 0;
       pend.forEach(function (o) { o.escrow = "funded"; sum += o.gross; });
-      say("PATCH /orders/{id}/escrow \u2192 funded \u00b7 " + money(sum) + " held in escrow", "good");
+      say("PATCH escrow \u2192 funded \u00b7 " + money(sum) + " held", "good");
       render();
     }
 
@@ -1213,32 +1467,26 @@
       S.lot.risk = risk;
       if (risk === "high") {
         S.lot.status = "spoiled";
-        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 HIGH spoilage risk", "bad");
-        say("alert spoilage_risk_detected \u00b7 action: dispatch now or reroute to cold hub", "warn");
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% \u2192 HIGH risk", "bad");
+        say("action: dispatch now or reroute to cold hub", "warn");
       } else if (risk === "moderate") {
-        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 MODERATE risk", "warn");
-        say("alert \u00b7 action: ventilate storage, re-check within 6 hours", "warn");
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% \u2192 MODERATE risk", "warn");
       } else {
-        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 LOW risk \u00b7 lot stable", "good");
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% \u2192 LOW risk", "good");
       }
       render();
     }
 
     function release() {
-      var fund = S.orders.filter(function (o) { return o.escrow === "funded"; });
-      if (!fund.length) return;
+      var f = S.orders.filter(function (o) { return o.escrow === "funded"; });
+      if (!f.length) return;
       var net = 0, fee = 0;
-      fund.forEach(function (o) { o.escrow = "released"; net += o.net; fee += o.fee; });
-      say("PATCH /orders/{id}/escrow \u2192 released \u00b7 " + money(net) +
-          " paid to co-op, " + money(fee) + " booked as platform revenue", "good");
+      f.forEach(function (o) { o.escrow = "released"; net += o.net; fee += o.fee; });
+      say("PATCH escrow \u2192 released \u00b7 " + money(net) + " paid, " + money(fee) + " booked", "good");
       render();
     }
 
-    /* ---------- autoplay ---------- */
-    function clearTimers() {
-      timers.forEach(clearTimeout);
-      timers = [];
-    }
+    function clearTimers() { timers.forEach(clearTimeout); timers = []; }
     function after(ms, fn) { timers.push(setTimeout(fn, ms)); }
 
     function runFlow() {
@@ -1247,62 +1495,93 @@
       running = true;
       D.run.disabled = true;
       D.run.textContent = "Running\u2026";
-      after(240, publish);
-      after(880, placeOrder);
-      after(1520, fund);
-      after(2160, telemetry);
-      after(2900, release);
-      after(3500, function () {
-        running = false;
-        D.run.disabled = false;
-        D.run.textContent = "Run full flow";
+      after(260, publish);
+      after(900, placeOrder);
+      after(1560, fund);
+      after(2200, telemetry);
+      after(2960, release);
+      after(3560, function () {
+        running = false; D.run.disabled = false; D.run.textContent = "Run full flow";
         say("flow complete \u00b7 lot settled end to end", "good");
       });
     }
 
-    /* ---------- reset ---------- */
     function doReset(silent) {
       clearTimers();
       running = false;
       D.run.disabled = false;
       D.run.textContent = "Run full flow";
-      S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0 };
+      S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0, series: [0] };
       D.log.innerHTML = "";
       D.moist.value = "13";
       D.moistVal.textContent = "13.0%";
       D.lotKg.value = "500";
       D.price.value = String(cropPrice());
       D.orderKg.value = "200";
-      updateGauge(13);
       if (!silent) say("workspace reset \u00b7 ready for a new lot");
       render();
     }
 
-    /* ---------- CSV ---------- */
     function exportCsv() {
       if (!S.orders.length) return;
       var rows = [["order_id", "buyer", "qty_kg", "gross_ngn", "platform_fee_ngn", "net_ngn", "escrow_status"]];
-      S.orders.forEach(function (o) {
-        rows.push([o.id, o.buyer, o.qty, o.gross, o.fee, o.net, o.escrow]);
-      });
+      S.orders.forEach(function (o) { rows.push([o.id, o.buyer, o.qty, o.gross, o.fee, o.net, o.escrow]); });
       var csv = rows.map(function (r) { return r.join(","); }).join("\n");
-      var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement("a");
-      a.href = url;
-      a.download = "agriledger-orders.csv";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
-      say("exported " + S.orders.length + " order(s) \u2192 agriledger-orders.csv", "good");
+      try {
+        var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url; a.download = "agriledger-orders.csv";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+        say("exported " + S.orders.length + " order(s) \u2192 csv", "good");
+      } catch (e) { say("export failed in this browser", "warn"); }
     }
 
-    /* ---------- wire ---------- */
+    /* ---------------- rail navigation ---------------- */
+    function setActive(id) {
+      for (var i = 0; i < D.navBtns.length; i++) {
+        D.navBtns[i].classList.toggle("active", D.navBtns[i].getAttribute("data-goto") === id);
+      }
+    }
+
+    function goTo(id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      var scrollable = D.main.scrollHeight > D.main.clientHeight + 4;
+      if (scrollable) {
+        var top = el.getBoundingClientRect().top - D.main.getBoundingClientRect().top + D.main.scrollTop - 2;
+        if (D.main.scrollTo) D.main.scrollTo({ top: top, behavior: REDUCE ? "auto" : "smooth" });
+        else D.main.scrollTop = top;
+      } else if (el.scrollIntoView) {
+        el.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "start" });
+      }
+      setActive(id);
+    }
+
+    for (var b = 0; b < D.navBtns.length; b++) {
+      (function (btn) {
+        btn.addEventListener("click", function () { goTo(btn.getAttribute("data-goto")); });
+      })(D.navBtns[b]);
+    }
+
+    D.main.addEventListener("scroll", function () {
+      var views = ["view-overview", "view-flow", "view-orders", "view-risk"];
+      var best = views[0], bestTop = -Infinity;
+      for (var v = 0; v < views.length; v++) {
+        var el = document.getElementById(views[v]);
+        if (!el) continue;
+        var top = el.getBoundingClientRect().top - D.main.getBoundingClientRect().top;
+        if (top <= 60 && top > bestTop) { bestTop = top; best = views[v]; }
+      }
+      setActive(best);
+    }, { passive: true });
+
+    /* ---------------- wiring ---------------- */
     D.crop.addEventListener("change", function () { D.price.value = String(cropPrice()); });
     D.moist.addEventListener("input", function () {
       D.moistVal.textContent = Number(D.moist.value).toFixed(1) + "%";
-      updateGauge(Number(D.moist.value));
+      render();
     });
     D.s1.addEventListener("click", publish);
     D.s2.addEventListener("click", placeOrder);
@@ -1313,10 +1592,17 @@
     D.reset.addEventListener("click", function () { doReset(false); });
     D.csv.addEventListener("click", exportCsv);
 
+    var rt;
+    window.addEventListener("resize", function () {
+      clearTimeout(rt);
+      rt = setTimeout(paint, 140);
+    }, { passive: true });
+
     D.price.value = String(cropPrice());
-    updateGauge(13);
+    D.moistVal.textContent = "13.0%";
     say("workspace ready \u00b7 fee rate locked at 5.0%");
     render();
+    paint();
   }
 
   /* ------------------------ CALCULATOR ------------------------ */
