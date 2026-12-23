@@ -86,6 +86,13 @@ def test_console_mirrors_the_api_fee_and_risk_rules() -> None:
         assert state in html
 
 
+def test_console_populates_itself() -> None:
+    """An empty console shows none of what it can do — it seeds one trade on boot."""
+    html = CONSOLE.read_text(encoding="utf-8")
+    assert "seeding one demo trade" in html
+    assert "MODE === \"demo\" && !db.farms.length && !db.orders.length" in html
+
+
 def test_console_has_no_external_dependencies() -> None:
     """It has to run from a static host with no network."""
     html = CONSOLE.read_text(encoding="utf-8")

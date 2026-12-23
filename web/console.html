@@ -1261,8 +1261,11 @@
   say("console ready · demo store, fee locked at 5.0%", "good", "boot");
   status("demo", "demo data");
   refresh(true).then(function () {
-    if (!db.farms.length && !data.farms.length) {
-      say("empty ledger — press \u2018Seed a demo trade\u2019 or use the forms", "warn", "hint");
+    // An empty console shows nothing of what it can do — seed one trade so the
+    // charts and tables have something real in them from the first second.
+    if (MODE === "demo" && !db.farms.length && !db.orders.length) {
+      say("empty ledger \u2014 seeding one demo trade", "warn", "hint");
+      seed();
     }
   });
   $("apiBase").value = "";
