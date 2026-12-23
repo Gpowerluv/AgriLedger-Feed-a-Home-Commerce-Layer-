@@ -1,5 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 
 from api.routes.analytics import router as analytics_router
 from api.routes.farms import router as farms_router
@@ -21,6 +24,14 @@ app.add_middleware(
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+@app.get("/", include_in_schema=False)
+def root():
+    web_index = Path(__file__).resolve().parent.parent / "web" / "index.html"
+    if web_index.exists():
+        return FileResponse(web_index, media_type="text/html")
+    return {"status": "ok", "docs": "/docs"}
 
 
 app.include_router(farms_router, prefix="/farms", tags=["farms"])

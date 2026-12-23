@@ -19,7 +19,8 @@
 
     <section>
       <h2>API Base URL</h2>
-      <input id="api-base" value="http://127.0.0.1:8000" />
+      <input id="api-base" value="" placeholder="Same origin (this server)" />
+      <p style="font-size:0.85rem;color:#555">Leave empty to use this same server, or paste a deployed API URL (e.g. Render).</p>
     </section>
 
     <section>
@@ -75,12 +76,13 @@
     <section>
       <h2>Live Output</h2>
       <button id="refresh-btn" type="button">Refresh All</button>
-      <pre id="output">Click Refresh All after starting uvicorn api.main:app --reload</pre>
+      <pre id="output">Click Refresh All to load live data from the API.</pre>
     </section>
 
     <script>
-      const apiBase = () => document.getElementById("api-base").value.replace(/\/$/, "");
+      const apiBase = () => (document.getElementById("api-base").value.trim() || window.location.origin).replace(/\/$/, "");
       const out = document.getElementById("output");
+      document.getElementById("api-base").value = window.location.origin;
 
       async function refresh() {
         const base = apiBase();
