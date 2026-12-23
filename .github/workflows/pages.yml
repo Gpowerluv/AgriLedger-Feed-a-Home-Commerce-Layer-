@@ -1,5 +1,11 @@
 name: pages
 
+# Publishes the static investor site in web/ to GitHub Pages.
+#
+# One-time setup (repo owner, ~20 seconds):
+#   Settings -> Pages -> Build and deployment -> Source: "GitHub Actions"
+# After that, every push to the branches below redeploys automatically.
+
 on:
   push:
     branches:
@@ -25,8 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure Pages (enables it if not already on)
+      # Tries to switch Pages on. Harmless when it is already enabled; if the
+      # token is not allowed to create the site we continue and let the deploy
+      # step report whether Pages is actually reachable.
+      - name: Configure Pages
         uses: actions/configure-pages@v5
+        continue-on-error: true
         with:
           enablement: true
 
