@@ -7,6 +7,10 @@ Commercial B2B farm-to-buyer trace, cold-chain risk, and escrow-ready order API 
 - **Operator console (talks to the live API):** `web/console.html`
 - Locally: `GET /` serves the investor page, `GET /console` serves the console, `GET /docs` serves OpenAPI.
 
+## E2B Sandbox
+Run commands in an E2B cloud sandbox: `pip install -r requirements-e2b.txt`, put `E2B_API_KEY` in a gitignored `.env`, then `make e2b`.
+See `docs/e2b-setup.md`.
+
 ## Key Files
 - **API:** `api/main.py`, `api/models.py`, `api/db.py`, `api/routes/`
 - **Database:** `data/schema.sql`, `data/seed_edo_ondo.sql`, `api/db_supabase.py`
