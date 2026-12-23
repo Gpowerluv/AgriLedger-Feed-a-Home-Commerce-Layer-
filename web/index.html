@@ -732,7 +732,7 @@
     <!-- API surface -->
     <div class="card reveal" id="api" style="margin-top:22px">
       <span class="num">API SURFACE</span>
-      <h3 style="margin-bottom:6px">Twelve operations across nine paths. The same contract this workspace just executed.</h3>
+      <h3 style="margin-bottom:6px">Thirteen operations across nine paths. The same contract this workspace just executed.</h3>
       <p class="muted" style="font-size:13.5px;margin-bottom:18px">
         FastAPI, typed request/response models, an in-memory store for demos and a Postgres/Supabase
         schema for production. Interactive OpenAPI docs are served at <code>/docs</code> when the API is running.
@@ -742,6 +742,7 @@
         <div class="api-row"><span class="verb post">post</span><code>/farms/</code><span class="desc">Register a co-operative</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/farms/</code><span class="desc">List registered farms</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/farms/{farm_id}</code><span class="desc">One farm record</span></div>
+        <div class="api-row"><span class="verb patch">patch</span><code>/farms/{farm_id}</code><span class="desc">Mark a co-operative verified</span></div>
         <div class="api-row"><span class="verb post">post</span><code>/listings/</code><span class="desc">Publish a harvest lot</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/listings/</code><span class="desc">Browse lots and status</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/listings/{listing_id}</code><span class="desc">One lot with its risk tier</span></div>

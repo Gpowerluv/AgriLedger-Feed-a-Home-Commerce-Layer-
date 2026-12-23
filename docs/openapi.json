@@ -132,6 +132,57 @@
             }
           }
         }
+      },
+      "patch": {
+        "tags": [
+          "farms"
+        ],
+        "summary": "Set Farm Verified",
+        "operationId": "set_farm_verified_farms__farm_id__patch",
+        "parameters": [
+          {
+            "name": "farm_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Farm Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FarmVerify"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Farm"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/listings/": {
@@ -537,6 +588,20 @@
           "contact_phone"
         ],
         "title": "FarmCreate"
+      },
+      "FarmVerify": {
+        "properties": {
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verified"
+        ],
+        "title": "FarmVerify",
+        "description": "Field-office verification of a co-operative's contact details."
       },
       "HTTPValidationError": {
         "properties": {
