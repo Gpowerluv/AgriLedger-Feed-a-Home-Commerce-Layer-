@@ -152,6 +152,78 @@
   .log .m.bad{color:#F09A8C}
   .log .m.good{color:#B7E88B}
 
+
+  /* ---------- DEMO · INFOGRAPHIC DASHBOARD ---------- */
+  .demo-bar{flex-wrap:wrap;row-gap:8px}
+  .demo-chip{font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--leaf);background:var(--green-soft);border:1px solid #CFE6D4;padding:4px 9px;border-radius:99px;margin-left:8px;white-space:nowrap}
+  .demo-bar .btn-sm{padding:8px 12px}
+
+  .pipe{display:flex;align-items:flex-start;margin:0 0 20px;padding:2px 0 0}
+  .pnode{display:flex;flex-direction:column;align-items:center;gap:7px;flex:0 0 58px;text-align:center}
+  .pnode .knob{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-size:11.5px;font-weight:700;background:#fff;border:1.5px solid var(--line);color:var(--muted);transition:background .3s,border-color .3s,color .3s,box-shadow .3s,transform .3s}
+  .pnode .plabel{font-size:10px;font-weight:600;letter-spacing:.01em;color:var(--muted);line-height:1.25;transition:color .3s}
+  .pnode.is-done .knob{background:var(--leaf);border-color:var(--leaf);color:#fff}
+  .pnode.is-done .plabel{color:var(--ink)}
+  .pnode.is-active .knob{border-color:var(--forest);color:var(--forest);box-shadow:0 0 0 4px rgba(31,122,70,.13)}
+  .pnode.is-active .plabel{color:var(--forest)}
+  .pnode.is-warn .knob{background:var(--red);border-color:var(--red);color:#fff}
+  .pnode.is-warn .plabel{color:var(--red)}
+  .plink{flex:1 1 auto;min-width:10px;height:2px;background:var(--line);margin-top:15px;border-radius:2px;position:relative;overflow:hidden}
+  .plink::after{content:"";position:absolute;inset:0;background:var(--leaf);transform:scaleX(0);transform-origin:left;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+  .plink.is-done::after{transform:scaleX(1)}
+
+  .tile i.bar{display:block;margin-top:8px;height:3px;border-radius:99px;background:#EDE8DA;overflow:hidden}
+  .tile i.bar b{display:block;height:100%;width:0;margin:0;border-radius:99px;background:var(--leaf);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .tile i.bar.ink b{background:var(--forest)}
+  .tile i.bar.lime b{background:var(--lime)}
+
+  .viz-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+  .viz{border:1px solid var(--line);border-radius:11px;padding:13px 14px;background:linear-gradient(180deg,#fff,#FCFBF7);display:flex;flex-direction:column;align-items:center}
+  .viz-head{align-self:flex-start;font-size:10px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .donut{width:112px;height:112px;display:block;flex:none}
+  .donut .track{stroke:#EDE8DA}
+  .donut .seg-net,.donut .seg-fee{transition:stroke-dasharray .55s cubic-bezier(.2,.7,.2,1),stroke-dashoffset .55s cubic-bezier(.2,.7,.2,1)}
+  .donut-mid{font-family:var(--mono);font-weight:600;font-size:16px;fill:var(--ink)}
+  .donut-sub{font-family:var(--sans);font-size:7px;letter-spacing:.1em;fill:var(--muted)}
+  .viz-legend{display:flex;gap:11px;margin-top:8px;font-size:10.5px;color:var(--ink-2);flex-wrap:wrap;justify-content:center}
+  .viz-legend i{width:7px;height:7px;border-radius:2px;display:inline-block;margin-right:4px}
+
+  .gauge{width:100%;max-width:176px;height:auto;display:block;flex:none}
+  .gauge .zone{fill:none;stroke-width:13;stroke-linecap:round}
+  .gauge .zone.low{stroke:#CFE6D4}
+  .gauge .zone.mod{stroke:#F2DFBB}
+  .gauge .zone.high{stroke:#F1CDC5}
+  .gauge .needle{stroke:var(--forest);stroke-width:2.6;stroke-linecap:round}
+  .gauge .hub{fill:var(--forest)}
+  .gauge .hub-ring{fill:#fff;stroke:var(--forest);stroke-width:2}
+  .gauge-foot{display:flex;align-items:center;gap:8px;margin-top:2px}
+  .gauge-foot b{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums}
+
+  .mini-btn{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;background:#fff;border:1px solid var(--line);border-radius:6px;padding:4px 8px;color:var(--ink-2);cursor:pointer;transition:background .18s,border-color .18s}
+  .mini-btn:hover:not([disabled]){background:#FAF9F4;border-color:#CFC8B6}
+  .mini-btn[disabled]{opacity:.4;cursor:not-allowed}
+
+  .api-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 26px}
+  .api-row{display:grid;grid-template-columns:52px 1fr;gap:10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--line-2)}
+  .api-row code{font-family:var(--mono);font-size:12px;background:none;border:0;padding:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .api-row .desc{grid-column:2;font-size:12px;color:var(--muted);margin-top:-4px}
+  .verb{font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.05em;padding:3px 0;border-radius:4px;text-align:center;text-transform:uppercase}
+  .verb.get{background:#EAF1FD;color:#1D4FA8}
+  .verb.post{background:var(--green-soft);color:var(--leaf)}
+  .verb.patch{background:var(--amber-soft);color:var(--amber)}
+
+  @media (max-width:560px){
+    .demo-bar .title{display:none}
+    .viz-row{grid-template-columns:1fr 1fr;gap:8px}
+    .viz{padding:10px}
+    .viz-head{font-size:9px}
+    .pnode{flex-basis:44px}
+    .pnode .plabel{font-size:8.5px;line-height:1.2}
+    .pnode .knob{width:26px;height:26px;font-size:10.5px}
+    .plink{margin-top:13px}
+    .api-grid{grid-template-columns:1fr}
+    .donut{width:96px;height:96px}
+  }
   /* ECONOMICS */
   .econ-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}
   .split{display:flex;height:38px;border-radius:9px;overflow:hidden;margin:18px 0 12px;font-size:12.5px;font-weight:600}
@@ -262,6 +334,7 @@
       <a href="#product">Product</a>
       <a href="#demo">Live demo</a>
       <a href="#economics">Economics</a>
+      <a href="#api">API</a>
       <a href="#status">Status</a>
       <a href="#ask">Investors</a>
     </nav>
@@ -393,22 +466,24 @@
       <h2>Run a trade, end to end.</h2>
       <p class="lede">
         This is the real order and risk logic from the AgriLedger API — 5% take-rate, escrow states and
-        moisture-based spoilage flags — executing in your browser. Change the numbers and watch the
-        ledger, the fee split and the risk tier respond.
+        moisture-based spoilage flags — executing in your browser. Change the inputs, or press
+        <strong>Run full flow</strong> and watch a lot move from farm gate to settled payment.
       </p>
     </div>
 
     <div class="demo-shell reveal">
       <div class="demo-bar">
         <div class="tl"><i></i><i></i><i></i></div>
-        <span class="title">agriledger — operator workspace</span>
+        <span class="title">operator workspace</span>
         <span class="spacer"></span>
+        <span class="badge low" id="lotChip" style="display:none">no lot</span>
+        <button class="btn btn-primary btn-sm" id="runBtn" type="button">Run full flow</button>
         <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Reset</button>
       </div>
 
       <div class="demo-grid">
-        <!-- controls -->
-        <div class="demo-panel">
+        <!-- ============ CONTROLS ============ -->
+        <aside class="demo-panel">
           <h4>Lot parameters</h4>
           <div class="field">
             <label for="crop">Crop</label>
@@ -423,58 +498,123 @@
             <div class="row2">
               <div>
                 <label for="lotKg">Lot size (kg)</label>
-                <input id="lotKg" type="number" min="50" max="20000" step="50" value="500" />
+                <input id="lotKg" type="number" min="50" max="20000" step="50" value="500" inputmode="numeric" />
               </div>
               <div>
                 <label for="price">Price (₦/kg)</label>
-                <input id="price" type="number" min="20" max="5000" step="10" value="350" />
+                <input id="price" type="number" min="20" max="5000" step="10" value="350" inputmode="numeric" />
               </div>
             </div>
           </div>
           <div class="field">
             <label for="orderKg">Buyer order (kg)</label>
-            <input id="orderKg" type="number" min="10" max="20000" step="10" value="200" />
+            <input id="orderKg" type="number" min="10" max="20000" step="10" value="200" inputmode="numeric" />
           </div>
 
           <div class="divider"></div>
 
-          <h4>Spoilage telemetry</h4>
+          <h4>Moisture telemetry</h4>
           <div class="field">
             <div class="slider-top">
-              <label for="moist" style="margin:0">Moisture reading</label>
+              <label for="moist" style="margin:0">Reading</label>
               <span class="slider-val" id="moistVal">13.0%</span>
             </div>
-            <input id="moist" type="range" min="8" max="26" step="0.5" value="13" />
-            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px">
+            <input id="moist" type="range" min="8" max="26" step="0.5" value="13" aria-label="Moisture reading percentage" />
+            <div style="display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);margin-top:4px">
               <span>dry</span><span>15%</span><span>20%</span><span>wet</span>
             </div>
           </div>
 
           <div class="divider"></div>
 
-          <h4>Actions</h4>
+          <h4>Run the flow</h4>
           <div class="actions">
-            <button class="stepbtn" id="s1" type="button"><span class="idx">1</span> Publish harvest lot</button>
-            <button class="stepbtn" id="s2" type="button" disabled><span class="idx">2</span> Place buyer order</button>
-            <button class="stepbtn" id="s3" type="button" disabled><span class="idx">3</span> Fund escrow</button>
-            <button class="stepbtn" id="s4" type="button" disabled><span class="idx">4</span> Send moisture reading</button>
-            <button class="stepbtn" id="s5" type="button" disabled><span class="idx">5</span> Release escrow to co-op</button>
+            <button class="stepbtn" id="s1" type="button"><span class="idx">1</span><span class="lbl">Publish harvest lot</span></button>
+            <button class="stepbtn" id="s2" type="button" disabled><span class="idx">2</span><span class="lbl">Place buyer order</span></button>
+            <button class="stepbtn" id="s3" type="button" disabled><span class="idx">3</span><span class="lbl">Fund escrow</span></button>
+            <button class="stepbtn" id="s4" type="button" disabled><span class="idx">4</span><span class="lbl">Send moisture reading</span></button>
+            <button class="stepbtn" id="s5" type="button" disabled><span class="idx">5</span><span class="lbl">Release escrow to co-op</span></button>
           </div>
-        </div>
+        </aside>
 
-        <!-- output -->
+        <!-- ============ OUTPUT ============ -->
         <div class="demo-out">
-          <div class="tiles">
-            <div class="tile"><span>Gross GMV</span><b id="tGmv">₦0</b></div>
-            <div class="tile"><span>Platform revenue</span><b class="pos" id="tRev">₦0</b></div>
-            <div class="tile"><span>Co-op net payout</span><b id="tNet">₦0</b></div>
-            <div class="tile"><span>Stock available</span><b id="tStock">0 kg</b></div>
+          <!-- pipeline -->
+          <div class="pipe" id="pipe" aria-hidden="true">
+            <div class="pnode" data-step="1"><span class="knob">1</span><span class="plabel">Lot<br>published</span></div>
+            <span class="plink" data-link="1"></span>
+            <div class="pnode" data-step="2"><span class="knob">2</span><span class="plabel">Order<br>placed</span></div>
+            <span class="plink" data-link="2"></span>
+            <div class="pnode" data-step="3"><span class="knob">3</span><span class="plabel">Escrow<br>funded</span></div>
+            <span class="plink" data-link="3"></span>
+            <div class="pnode" data-step="4"><span class="knob">4</span><span class="plabel">Risk<br>checked</span></div>
+            <span class="plink" data-link="4"></span>
+            <div class="pnode" data-step="5"><span class="knob">5</span><span class="plabel">Settled</span></div>
           </div>
 
+          <!-- KPI tiles -->
+          <div class="tiles">
+            <div class="tile">
+              <span>Gross GMV</span><b id="tGmv">₦0</b>
+              <i class="bar ink"><b id="bGmv"></b></i>
+            </div>
+            <div class="tile">
+              <span>Platform fee</span><b class="pos" id="tRev">₦0</b>
+              <i class="bar lime"><b id="bRev"></b></i>
+            </div>
+            <div class="tile">
+              <span>Co-op payout</span><b id="tNet">₦0</b>
+              <i class="bar"><b id="bNet"></b></i>
+            </div>
+            <div class="tile">
+              <span>Stock left</span><b id="tStock">0 kg</b>
+              <i class="bar"><b id="bStock"></b></i>
+            </div>
+          </div>
+
+          <!-- visuals -->
+          <div class="viz-row">
+            <div class="viz">
+              <span class="viz-head">Fee split on settled value</span>
+              <svg class="donut" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="track" cx="60" cy="60" r="48" fill="none" stroke-width="13" />
+                <circle id="donutNet" class="seg-net" cx="60" cy="60" r="48" fill="none" stroke="#0C2A1E"
+                        stroke-width="13" stroke-dasharray="0 302" transform="rotate(-90 60 60)" />
+                <circle id="donutFee" class="seg-fee" cx="60" cy="60" r="48" fill="none" stroke="#C4F16A"
+                        stroke-width="13" stroke-dasharray="0 302" transform="rotate(-90 60 60)" />
+                <text class="donut-mid" id="donutMid" x="60" y="60" text-anchor="middle" dominant-baseline="middle">0%</text>
+                <text class="donut-sub" x="60" y="74" text-anchor="middle">PLATFORM</text>
+              </svg>
+              <div class="viz-legend">
+                <span><i style="background:#0C2A1E"></i>Co-op</span>
+                <span><i style="background:#C4F16A"></i>AgriLedger</span>
+              </div>
+            </div>
+
+            <div class="viz">
+              <span class="viz-head">Spoilage risk</span>
+              <svg class="gauge" viewBox="0 0 180 104" aria-hidden="true">
+                <path class="zone low" id="zoneLow" d="" />
+                <path class="zone mod" id="zoneMod" d="" />
+                <path class="zone high" id="zoneHigh" d="" />
+                <g id="needle">
+                  <line class="needle" x1="90" y1="88" x2="32" y2="88" />
+                </g>
+                <circle class="hub-ring" cx="90" cy="88" r="5" />
+                <circle class="hub" cx="90" cy="88" r="2.2" />
+              </svg>
+              <div class="gauge-foot">
+                <b id="riskPct">13.0%</b>
+                <span class="badge low" id="riskTag">low</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- ledger -->
           <div class="ledger-wrap">
             <div class="ledger-head">
               <span>Order ledger</span>
-              <span id="lotChip" class="badge low" style="display:none">no lot</span>
+              <button class="mini-btn" id="csvBtn" type="button" disabled title="Available once the ledger has an order">⤓ export csv</button>
             </div>
             <table class="ledger">
               <thead>
@@ -495,6 +635,28 @@
 
           <div class="log" id="log" aria-live="polite"></div>
         </div>
+      </div>
+    </div>
+
+    <!-- API surface -->
+    <div class="card reveal" id="api" style="margin-top:22px">
+      <span class="num">API SURFACE</span>
+      <h3 style="margin-bottom:6px">Eight endpoints. The same contract this demo just executed.</h3>
+      <p class="muted" style="font-size:13.5px;margin-bottom:18px">
+        FastAPI, typed request/response models, an in-memory store for demos and a Postgres/Supabase
+        schema for production. Interactive OpenAPI docs are served at <code>/docs</code> when the API is running.
+      </p>
+      <div class="api-grid">
+        <div class="api-row"><span class="verb get">get</span><code>/health</code><span class="desc">Liveness probe</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/farms/</code><span class="desc">Register a co-operative</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/farms/</code><span class="desc">List registered farms</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/listings/</code><span class="desc">Publish a harvest lot</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/listings/</code><span class="desc">Browse lots and status</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/orders/</code><span class="desc">Place order, compute 5% fee</span></div>
+        <div class="api-row"><span class="verb patch">patch</span><code>/orders/{id}/escrow</code><span class="desc">Advance escrow state</span></div>
+        <div class="api-row"><span class="verb post">post</span><code>/telemetry/</code><span class="desc">Log moisture, return risk tier</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/analytics/summary</code><span class="desc">GMV, fee revenue, spoiled lots</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/docs</code><span class="desc">Interactive OpenAPI reference</span></div>
       </div>
     </div>
 
@@ -714,7 +876,8 @@
     <span>B2B farm-to-buyer trace, cold-chain risk &amp; escrow-ready orders.</span>
     <div class="right">
       <a href="./console.html">Operator console</a>
-      <a href="./console.html">API reference</a>
+      <a href="#api">API surface</a>
+      <a href="#demo">Run the demo</a>
       <a href="#top">Back to top ↑</a>
     </div>
   </div>
@@ -762,237 +925,368 @@
   };
 
   /* ---------------------------- DEMO ---------------------------- */
-  var el = {
-    crop: document.getElementById("crop"),
-    lotKg: document.getElementById("lotKg"),
-    price: document.getElementById("price"),
-    orderKg: document.getElementById("orderKg"),
-    moist: document.getElementById("moist"),
-    moistVal: document.getElementById("moistVal"),
-    s1: document.getElementById("s1"),
-    s2: document.getElementById("s2"),
-    s3: document.getElementById("s3"),
-    s4: document.getElementById("s4"),
-    s5: document.getElementById("s5"),
-    reset: document.getElementById("resetBtn"),
-    tGmv: document.getElementById("tGmv"),
-    tRev: document.getElementById("tRev"),
-    tNet: document.getElementById("tNet"),
-    tStock: document.getElementById("tStock"),
-    body: document.getElementById("ledgerBody"),
-    lotChip: document.getElementById("lotChip"),
-    log: document.getElementById("log")
+  var DEMO_FEE = 0.05;
+  var REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var _now = (window.performance && window.performance.now)
+    ? function () { return window.performance.now(); }
+    : function () { return Date.now(); };
+  var raf = window.requestAnimationFrame
+    ? window.requestAnimationFrame.bind(window)
+    : function (fn) { return setTimeout(function () { fn(_now()); }, 16); };
+
+  var money = function (n) { return "\u20a6" + Math.round(n).toLocaleString("en-NG"); };
+  var mass  = function (n) { return Math.round(n).toLocaleString("en-NG") + " kg"; };
+  var short = function (n) {
+    if (n >= 1e6) return "\u20a6" + (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "m";
+    if (n >= 1e5) return "\u20a6" + Math.round(n / 1e3) + "k";
+    return money(n);
   };
 
-  if (el.crop && el.s1) {
-    var lot = null;
-    var orders = [];
-    var totals = { gmv: 0, revenue: 0, net: 0 };
-    var seq = 0;
-
-    function ts() {
-      var d = new Date();
-      return [d.getHours(), d.getMinutes(), d.getSeconds()]
-        .map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+  /* smooth number tweening, one token per element so stale frames stop */
+  var _tokens = {}, _last = {};
+  function tween(id, to, draw, dur) {
+    var from = typeof _last[id] === "number" ? _last[id] : 0;
+    _last[id] = to;
+    var tk = (_tokens[id] || 0) + 1;
+    _tokens[id] = tk;
+    if (REDUCE || from === to) { draw(to); return; }
+    var t0 = _now(), d = dur || 460;
+    function frame(t) {
+      if (_tokens[id] !== tk) return;
+      var p = Math.min(1, (t - t0) / d);
+      var e = 1 - Math.pow(1 - p, 3);
+      draw(from + (to - from) * e);
+      if (p < 1) raf(frame);
     }
+    raf(frame);
+  }
 
+  var $ = function (id) { return document.getElementById(id); };
+
+  if ($("s1") && $("pipe")) {
+    var D = {
+      crop: $("crop"), lotKg: $("lotKg"), price: $("price"), orderKg: $("orderKg"),
+      moist: $("moist"), moistVal: $("moistVal"),
+      s1: $("s1"), s2: $("s2"), s3: $("s3"), s4: $("s4"), s5: $("s5"),
+      run: $("runBtn"), reset: $("resetBtn"), csv: $("csvBtn"),
+      lotChip: $("lotChip"),
+      tGmv: $("tGmv"), tRev: $("tRev"), tNet: $("tNet"), tStock: $("tStock"),
+      bGmv: $("bGmv"), bRev: $("bRev"), bNet: $("bNet"), bStock: $("bStock"),
+      donutNet: $("donutNet"), donutFee: $("donutFee"), donutMid: $("donutMid"),
+      needle: $("needle"), riskPct: $("riskPct"), riskTag: $("riskTag"),
+      body: $("ledgerBody"), log: $("log"),
+      nodes: document.querySelectorAll(".pnode"),
+      links: document.querySelectorAll(".plink")
+    };
+
+    var TONES = { low: "low", moderate: "moderate", high: "high" };
+    var S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0 };
+    var running = false, timers = [];
+
+    /* ---------- log ---------- */
     function say(msg, tone) {
       var row = document.createElement("div");
       var t = document.createElement("span");
       t.className = "t";
-      t.textContent = ts();
-      var m = document.createElement("span");
-      m.className = "m" + (tone ? " " + tone : "");
-      m.textContent = msg;
+      var d = new Date();
+      t.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+        .map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+      var mtxt = document.createElement("span");
+      mtxt.className = "m" + (tone ? " " + tone : "");
+      mtxt.textContent = msg;
       row.appendChild(t);
-      row.appendChild(m);
-      el.log.appendChild(row);
-      el.log.scrollTop = el.log.scrollHeight;
+      row.appendChild(mtxt);
+      D.log.appendChild(row);
+      D.log.scrollTop = D.log.scrollHeight;
     }
 
-    function riskFor(pct) {
-      if (pct >= 20) return "high";
-      if (pct >= 15) return "moderate";
-      return "low";
+    /* ---------- risk ---------- */
+    function riskOf(pct) {
+      return pct >= 20 ? "high" : pct >= 15 ? "moderate" : "low";
     }
 
+    /* ---------- gauge ---------- */
+    var GX = 90, GY = 88, GR = 68;
+    function polar(r, deg) {
+      var a = deg * Math.PI / 180;
+      return [GX + r * Math.cos(a), GY - r * Math.sin(a)];
+    }
+    function arcPath(r, d1, d2) {
+      var p1 = polar(r, d1), p2 = polar(r, d2);
+      return "M" + p1[0].toFixed(1) + " " + p1[1].toFixed(1) +
+             " A" + r + " " + r + " 0 0 1 " + p2[0].toFixed(1) + " " + p2[1].toFixed(1);
+    }
+    $("zoneLow").setAttribute("d", arcPath(GR, 180, 110));
+    $("zoneMod").setAttribute("d", arcPath(GR, 110, 60));
+    $("zoneHigh").setAttribute("d", arcPath(GR, 60, 0));
+
+    var NEEDLE = document.querySelector(".gauge .needle");
+
+    function updateGauge(pct) {
+      var clamped = Math.min(26, Math.max(8, pct));
+      var rot = ((clamped - 8) / 18) * 180;
+      tween("needle", rot, function (v) {
+        D.needle.setAttribute("transform", "rotate(" + v.toFixed(2) + " " + GX + " " + GY + ")");
+      }, 320);
+
+      var risk = riskOf(pct);
+      D.riskPct.textContent = Number(pct).toFixed(1) + "%";
+      D.riskTag.className = "badge " + TONES[risk];
+      D.riskTag.textContent = risk;
+      if (NEEDLE) {
+        NEEDLE.style.stroke = risk === "high" ? "#A32B1E" : risk === "moderate" ? "#B4630A" : "#0C2A1E";
+      }
+    }
+
+    /* ---------- render ---------- */
     function render() {
-      el.tGmv.textContent = ngn(totals.gmv);
-      el.tRev.textContent = ngn(totals.revenue);
-      el.tNet.textContent = ngn(totals.net);
-      el.tStock.textContent = lot ? kg(lot.remaining) : "0 kg";
+      var hasLot = !!S.lot;
+      var lotValue = hasLot ? S.lot.total * S.lot.price : 0;
+      var remaining = hasLot ? S.lot.remaining : 0;
 
-      if (lot) {
-        el.lotChip.style.display = "inline-flex";
-        el.lotChip.className = "badge " + lot.risk;
-        el.lotChip.textContent = lot.crop + " · " + lot.risk + " risk";
+      tween("tGmv", S.gmv, function (v) { D.tGmv.textContent = money(v); });
+      tween("tRev", S.fee, function (v) { D.tRev.textContent = money(v); });
+      tween("tNet", S.net, function (v) { D.tNet.textContent = money(v); });
+      tween("tStock", remaining, function (v) { D.tStock.textContent = mass(v); });
+
+      var pct = function (num, den) { return den > 0 ? Math.min(100, (num / den) * 100) : 0; };
+      D.bGmv.style.width = pct(S.gmv, lotValue) + "%";
+      D.bRev.style.width = pct(S.fee, S.gmv) + "%";
+      D.bNet.style.width = pct(S.net, S.gmv) + "%";
+      D.bStock.style.width = pct(remaining, lotValue / (S.lot ? S.lot.price : 1) || 1) + "%";
+
+      /* donut */
+      var C = 301.6;
+      var netLen = S.gmv > 0 ? C * (S.net / S.gmv) : 0;
+      var feeLen = S.gmv > 0 ? C * (S.fee / S.gmv) : 0;
+      D.donutNet.setAttribute("stroke-dasharray", netLen.toFixed(2) + " " + C);
+      D.donutFee.setAttribute("stroke-dasharray", feeLen.toFixed(2) + " " + C);
+      D.donutFee.setAttribute("stroke-dashoffset", (-netLen).toFixed(2));
+      D.donutMid.textContent = S.fee > 0 ? short(S.fee) : "5.0%";
+
+      /* lot chip */
+      if (hasLot) {
+        D.lotChip.style.display = "inline-flex";
+        D.lotChip.className = "badge " + TONES[S.lot.risk];
+        D.lotChip.textContent = S.lot.crop + " \u00b7 " + S.lot.risk;
       } else {
-        el.lotChip.style.display = "none";
+        D.lotChip.style.display = "none";
       }
 
-      if (!orders.length) {
-        el.body.innerHTML =
-          '<tr class="empty"><td colspan="6">No orders yet — publish a lot, then place an order.</td></tr>';
+      /* pipeline */
+      var funded = S.orders.some(function (o) { return o.escrow === "funded" || o.escrow === "released"; });
+      var released = S.orders.some(function (o) { return o.escrow === "released"; });
+      var checked = hasLot && S.lot.readings > 0;
+      var steps = [hasLot, S.orders.length > 0, funded, checked, released];
+      var warn = hasLot && S.lot.risk === "high";
+      var firstOpen = steps.indexOf(false);
+
+      for (var i = 0; i < D.nodes.length; i++) {
+        var n = D.nodes[i];
+        var done = steps[i];
+        n.classList.toggle("is-done", done && !(i === 3 && warn));
+        n.classList.toggle("is-warn", i === 3 && !!warn && done);
+        n.classList.toggle("is-active", !done && i === firstOpen);
+        var knob = n.querySelector(".knob");
+        knob.textContent = done ? "\u2713" : String(i + 1);
+      }
+      for (var j = 0; j < D.links.length; j++) {
+        D.links[j].classList.toggle("is-done", !!steps[j + 1]);
+      }
+
+      /* action buttons */
+      var pending = S.orders.filter(function (o) { return o.escrow === "pending"; }).length;
+      var fundedCount = S.orders.filter(function (o) { return o.escrow === "funded"; }).length;
+
+      var avail = {
+        1: !hasLot,
+        2: hasLot && S.lot.remaining > 0 && S.lot.status === "available",
+        3: pending > 0,
+        4: hasLot,
+        5: fundedCount > 0
+      };
+      var marks = [hasLot, S.orders.length > 0, funded, checked, released];
+      [D.s1, D.s2, D.s3, D.s4, D.s5].forEach(function (btn, idx) {
+        btn.disabled = !avail[idx + 1];
+        btn.classList.toggle("done", !!marks[idx]);
+        btn.querySelector(".idx").textContent = marks[idx] ? "\u2713" : String(idx + 1);
+      });
+
+      D.csv.disabled = S.orders.length === 0;
+
+      /* ledger */
+      if (!S.orders.length) {
+        D.body.innerHTML = '<tr class="empty"><td colspan="6">No orders yet \u2014 publish a lot, then place an order.</td></tr>';
       } else {
-        el.body.innerHTML = orders.map(function (o) {
-          return "<tr>" +
-            "<td>" + o.buyer + "</td>" +
-            "<td>" + kg(o.qty) + "</td>" +
-            "<td>" + ngn(o.gross) + "</td>" +
-            "<td style=\"color:var(--leaf)\">" + ngn(o.fee) + "</td>" +
-            "<td>" + ngn(o.net) + "</td>" +
-            "<td><span class=\"badge " + o.escrow + "\">" + o.escrow + "</span></td>" +
-            "</tr>";
+        D.body.innerHTML = S.orders.map(function (o) {
+          return "<tr><td>" + o.buyer + "</td><td>" + mass(o.qty) + "</td><td>" + money(o.gross) +
+            "</td><td style=\"color:var(--leaf)\">" + money(o.fee) + "</td><td>" + money(o.net) +
+            "</td><td><span class=\"badge " + o.escrow + "\">" + o.escrow + "</span></td></tr>";
         }).join("");
       }
-
-      var canPublish = !lot;
-      el.s1.disabled = !canPublish;
-      el.s2.disabled = !(lot && lot.remaining > 0 && lot.status === "available");
-      var pending = orders.filter(function (o) { return o.escrow === "pending"; }).length;
-      el.s3.disabled = pending === 0;
-      el.s4.disabled = !lot;
-      el.s5.disabled = orders.filter(function (o) { return o.escrow === "funded"; }).length === 0;
-
-      el.s1.classList.toggle("done", !!lot);
-      el.s2.classList.toggle("done", orders.length > 0);
-      el.s3.classList.toggle("done", orders.length > 0 && pending === 0);
-      el.s4.classList.toggle("done", !!(lot && lot.readings > 0));
-      el.s5.classList.toggle("done", orders.some(function (o) { return o.escrow === "released"; }));
     }
 
+    /* ---------- actions ---------- */
     function cropPrice() {
-      var opt = el.crop.options[el.crop.selectedIndex];
+      var opt = D.crop.options[D.crop.selectedIndex];
       return Number(opt.getAttribute("data-p")) || 300;
     }
 
-    el.crop.addEventListener("change", function () {
-      el.price.value = cropPrice();
-    });
-
-    el.moist.addEventListener("input", function () {
-      el.moistVal.textContent = Number(el.moist.value).toFixed(1) + "%";
-    });
-
-    el.price.value = cropPrice();
-
-    /* 1. publish */
-    el.s1.addEventListener("click", function () {
-      var total = Math.max(50, Number(el.lotKg.value) || 0);
-      var price = Math.max(20, Number(el.price.value) || 0);
-      var baseMoist = 13;
-      lot = {
-        crop: el.crop.value,
-        total: total,
-        remaining: total,
-        price: price,
-        baseMoist: baseMoist,
-        readings: 0,
-        status: "available",
-        risk: riskFor(baseMoist)
+    function publish() {
+      if (S.lot) return;
+      var total = Math.max(50, Number(D.lotKg.value) || 500);
+      var price = Math.max(20, Number(D.price.value) || 350);
+      S.lot = {
+        crop: D.crop.value, total: total, remaining: total, price: price,
+        readings: 0, status: "available", risk: "low"
       };
-      say("POST /farms/ → co-op verified · POST /listings/ → " + lot.crop +
-          " " + kg(total) + " @ " + ngn(price) + "/kg · moisture " + baseMoist.toFixed(1) + "%", "good");
-      el.orderKg.max = String(total);
-      if (Number(el.orderKg.value) > total) el.orderKg.value = String(total);
+      D.orderKg.max = String(total);
+      if (Number(D.orderKg.value) > total) D.orderKg.value = String(total);
+      say("POST /farms/ \u2192 co-op verified \u00b7 POST /listings/ \u2192 " + S.lot.crop + " " +
+          mass(total) + " @ " + money(price) + "/kg \u00b7 moisture " + Number(D.moist.value).toFixed(1) + "%", "good");
       render();
-    });
+    }
 
-    /* 2. order */
-    el.s2.addEventListener("click", function () {
-      if (!lot) return;
-      var qty = Math.min(Math.max(10, Number(el.orderKg.value) || 0), lot.remaining);
-      if (qty <= 0) return;
-      var gross = Math.round(qty * lot.price * 100) / 100;
-      var fee = Math.round(gross * FEE_RATE * 100) / 100;
+    function placeOrder() {
+      if (!S.lot || S.lot.remaining <= 0) return;
+      var qty = Math.min(Math.max(10, Number(D.orderKg.value) || 0), S.lot.remaining);
+      var gross = Math.round(qty * S.lot.price * 100) / 100;
+      var fee = Math.round(gross * DEMO_FEE * 100) / 100;
       var net = Math.round((gross - fee) * 100) / 100;
-      seq += 1;
 
-      lot.remaining = Math.round((lot.remaining - qty) * 100) / 100;
-      if (lot.remaining === 0) lot.status = "sold";
+      S.seq += 1;
+      S.lot.remaining = Math.round((S.lot.remaining - qty) * 100) / 100;
+      if (S.lot.remaining === 0) S.lot.status = "sold";
 
-      orders.push({
-        id: seq,
-        buyer: "Benin Cold Hub",
-        qty: qty,
-        gross: gross,
-        fee: fee,
-        net: net,
-        escrow: "pending"
-      });
-      totals.gmv += gross;
-      totals.revenue += fee;
-      totals.net += net;
+      S.orders.push({ id: S.seq, buyer: "Benin Cold Hub", qty: qty, gross: gross, fee: fee, net: net, escrow: "pending" });
+      S.gmv += gross; S.fee += fee; S.net += net;
 
-      say("POST /orders/ → " + kg(qty) + " · gross " + ngn(gross) +
-          " · fee " + ngn(fee) + " · net to co-op " + ngn(net), "good");
-      say("PATCH /orders/{id}/escrow → pending (funds not yet committed)");
+      say("POST /orders/ \u2192 " + mass(qty) + " \u00b7 gross " + money(gross) +
+          " \u00b7 fee " + money(fee) + " \u00b7 net " + money(net), "good");
+      say("PATCH /orders/{id}/escrow \u2192 pending");
       render();
-    });
+    }
 
-    /* 3. fund */
-    el.s3.addEventListener("click", function () {
-      var pending = orders.filter(function (o) { return o.escrow === "pending"; });
-      if (!pending.length) return;
-      pending.forEach(function (o) { o.escrow = "funded"; });
-      say("PATCH /orders/{id}/escrow → funded · " + ngn(
-        pending.reduce(function (s, o) { return s + o.gross; }, 0)
-      ) + " held in escrow", "good");
+    function fund() {
+      var pend = S.orders.filter(function (o) { return o.escrow === "pending"; });
+      if (!pend.length) return;
+      var sum = 0;
+      pend.forEach(function (o) { o.escrow = "funded"; sum += o.gross; });
+      say("PATCH /orders/{id}/escrow \u2192 funded \u00b7 " + money(sum) + " held in escrow", "good");
       render();
-    });
+    }
 
-    /* 4. telemetry */
-    el.s4.addEventListener("click", function () {
-      if (!lot) return;
-      var pct = Number(el.moist.value);
-      var risk = riskFor(pct);
-      lot.readings += 1;
-      lot.risk = risk;
-      lot.baseMoist = pct;
-
+    function telemetry() {
+      if (!S.lot) return;
+      var pct = Number(D.moist.value);
+      var risk = riskOf(pct);
+      S.lot.readings += 1;
+      S.lot.risk = risk;
       if (risk === "high") {
-        lot.status = "spoiled";
-        say("POST /telemetry/ → " + pct.toFixed(1) + "% moisture → HIGH spoilage risk", "bad");
-        say("alert spoilage_risk_detected · action: dispatch now or reroute to cold hub", "warn");
+        S.lot.status = "spoiled";
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 HIGH spoilage risk", "bad");
+        say("alert spoilage_risk_detected \u00b7 action: dispatch now or reroute to cold hub", "warn");
       } else if (risk === "moderate") {
-        say("POST /telemetry/ → " + pct.toFixed(1) + "% moisture → MODERATE risk", "warn");
-        say("alert · action: ventilate storage, re-check within 6 hours", "warn");
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 MODERATE risk", "warn");
+        say("alert \u00b7 action: ventilate storage, re-check within 6 hours", "warn");
       } else {
-        say("POST /telemetry/ → " + pct.toFixed(1) + "% moisture → LOW risk · lot stable", "good");
+        say("POST /telemetry/ \u2192 " + pct.toFixed(1) + "% moisture \u2192 LOW risk \u00b7 lot stable", "good");
       }
       render();
-    });
+    }
 
-    /* 5. release */
-    el.s5.addEventListener("click", function () {
-      var funded = orders.filter(function (o) { return o.escrow === "funded"; });
-      if (!funded.length) return;
-      funded.forEach(function (o) { o.escrow = "released"; });
-      say("PATCH /orders/{id}/escrow → released · " + ngn(
-        funded.reduce(function (s, o) { return s + o.net; }, 0)
-      ) + " paid out to co-op, " + ngn(
-        funded.reduce(function (s, o) { return s + o.fee; }, 0)
-      ) + " booked as platform revenue", "good");
+    function release() {
+      var fund = S.orders.filter(function (o) { return o.escrow === "funded"; });
+      if (!fund.length) return;
+      var net = 0, fee = 0;
+      fund.forEach(function (o) { o.escrow = "released"; net += o.net; fee += o.fee; });
+      say("PATCH /orders/{id}/escrow \u2192 released \u00b7 " + money(net) +
+          " paid to co-op, " + money(fee) + " booked as platform revenue", "good");
       render();
-    });
+    }
 
-    /* reset */
-    el.reset.addEventListener("click", function () {
-      lot = null;
-      orders = [];
-      seq = 0;
-      totals = { gmv: 0, revenue: 0, net: 0 };
-      el.log.innerHTML = "";
-      el.moist.value = "13";
-      el.moistVal.textContent = "13.0%";
-      el.lotKg.value = "500";
-      el.price.value = String(cropPrice());
-      el.orderKg.value = "200";
-      say("workspace reset · ready for a new lot");
+    /* ---------- autoplay ---------- */
+    function clearTimers() {
+      timers.forEach(clearTimeout);
+      timers = [];
+    }
+    function after(ms, fn) { timers.push(setTimeout(fn, ms)); }
+
+    function runFlow() {
+      if (running) return;
+      doReset(true);
+      running = true;
+      D.run.disabled = true;
+      D.run.textContent = "Running\u2026";
+      after(240, publish);
+      after(880, placeOrder);
+      after(1520, fund);
+      after(2160, telemetry);
+      after(2900, release);
+      after(3500, function () {
+        running = false;
+        D.run.disabled = false;
+        D.run.textContent = "Run full flow";
+        say("flow complete \u00b7 lot settled end to end", "good");
+      });
+    }
+
+    /* ---------- reset ---------- */
+    function doReset(silent) {
+      clearTimers();
+      running = false;
+      D.run.disabled = false;
+      D.run.textContent = "Run full flow";
+      S = { lot: null, orders: [], gmv: 0, fee: 0, net: 0, seq: 0 };
+      D.log.innerHTML = "";
+      D.moist.value = "13";
+      D.moistVal.textContent = "13.0%";
+      D.lotKg.value = "500";
+      D.price.value = String(cropPrice());
+      D.orderKg.value = "200";
+      updateGauge(13);
+      if (!silent) say("workspace reset \u00b7 ready for a new lot");
       render();
-    });
+    }
 
-    say("workspace ready · fee rate locked at 5.0%");
+    /* ---------- CSV ---------- */
+    function exportCsv() {
+      if (!S.orders.length) return;
+      var rows = [["order_id", "buyer", "qty_kg", "gross_ngn", "platform_fee_ngn", "net_ngn", "escrow_status"]];
+      S.orders.forEach(function (o) {
+        rows.push([o.id, o.buyer, o.qty, o.gross, o.fee, o.net, o.escrow]);
+      });
+      var csv = rows.map(function (r) { return r.join(","); }).join("\n");
+      var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "agriledger-orders.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      say("exported " + S.orders.length + " order(s) \u2192 agriledger-orders.csv", "good");
+    }
+
+    /* ---------- wire ---------- */
+    D.crop.addEventListener("change", function () { D.price.value = String(cropPrice()); });
+    D.moist.addEventListener("input", function () {
+      D.moistVal.textContent = Number(D.moist.value).toFixed(1) + "%";
+      updateGauge(Number(D.moist.value));
+    });
+    D.s1.addEventListener("click", publish);
+    D.s2.addEventListener("click", placeOrder);
+    D.s3.addEventListener("click", fund);
+    D.s4.addEventListener("click", telemetry);
+    D.s5.addEventListener("click", release);
+    D.run.addEventListener("click", runFlow);
+    D.reset.addEventListener("click", function () { doReset(false); });
+    D.csv.addEventListener("click", exportCsv);
+
+    D.price.value = String(cropPrice());
+    updateGauge(13);
+    say("workspace ready \u00b7 fee rate locked at 5.0%");
     render();
   }
 
