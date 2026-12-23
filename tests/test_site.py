@@ -66,6 +66,21 @@ def test_pilot_pack_exists_and_is_linked() -> None:
     assert "./pilot-pack.html" in INDEX.read_text(encoding="utf-8")
 
 
+def test_workspace_can_launch_full_screen() -> None:
+    """The demo opens as a real app: launch entry point, exit, and a #app deep link."""
+    html = INDEX.read_text(encoding="utf-8")
+
+    assert 'id="launchBtn"' in html, "no launch entry point on the demo"
+    assert 'id="exitBtn"' in html, "launched workspace cannot be closed"
+    assert "body.app-live" in html, "launch mode styles missing"
+    # the hidden exit button must beat `.btn { display: inline-flex }`
+    assert "#exitBtn[hidden]{display:none}" in html
+    # arriving on /#app should open straight into the workspace
+    assert 'location.hash === "#app"' in html
+    # Escape closes it
+    assert '"Escape"' in html
+
+
 def test_every_demo_control_has_an_action_handler() -> None:
     """No dead buttons: each step button in the rail is wired to a handler."""
     html = INDEX.read_text(encoding="utf-8")

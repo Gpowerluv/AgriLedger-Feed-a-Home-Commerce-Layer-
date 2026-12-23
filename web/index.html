@@ -117,6 +117,35 @@
   .app-chrome-actions{margin-left:auto; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
   .app-chrome-actions .btn-sm{padding:7px 12px; font-size:13px}
 
+  /* ---------- launch bar (sits above the embedded workspace) ---------- */
+  .launch-bar{display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin:0 0 20px}
+  .launch-hint{font-size:13.5px; color:var(--muted); display:flex; align-items:center; gap:6px}
+  .launch-hint kbd{
+    font-family:var(--mono); font-size:11px; background:#fff; border:1px solid var(--line);
+    border-bottom-width:2px; border-radius:5px; padding:2px 6px; color:var(--ink-2);
+  }
+
+  /* ---------- launch mode: the workspace becomes the whole screen ---------- */
+  body.app-live{overflow:hidden}
+  body.app-live .nav,
+  body.app-live .foot,
+  body.app-live section:not(#demo){display:none !important}
+  body.app-live #demo{padding:0 !important; background:#F5F2E9 !important}
+  body.app-live #demo > .wrap{max-width:none; padding:0}
+  body.app-live #demo .sec-head,
+  body.app-live .launch-bar{display:none !important}
+  body.app-live .app{
+    position:fixed; inset:0; z-index:120; border:0; border-radius:0; box-shadow:none;
+    opacity:1 !important; transform:none !important; animation:appOpen .26s cubic-bezier(.2,.7,.2,1);
+  }
+  /* flex sizing, not a magic calc() — nothing gets clipped if the chrome height shifts */
+  body.app-live .app-body{flex:1; min-height:0; height:auto}
+  body.app-live .app-rail{max-height:none; height:100%}
+  body.app-live .app-main{max-height:100%; height:100%; overflow-y:auto}
+  /* .btn sets display:inline-flex, which outranks the UA [hidden] rule */
+  #exitBtn[hidden]{display:none}
+  @keyframes appOpen{from{opacity:0; transform:scale(.986)} to{opacity:1; transform:none}}
+
   .app-body{display:grid; grid-template-columns:272px 1fr; min-height:560px}
 
   /* rail */
@@ -258,6 +287,9 @@
 
   @media (max-width:980px){
     .app-body{grid-template-columns:1fr; min-height:0}
+    /* stacked in launch mode: rail keeps a bounded height and scrolls itself */
+    body.app-live .app-body{grid-template-rows:auto 1fr}
+    body.app-live .app-rail{height:auto; max-height:44vh; overflow-y:auto}
     .app-rail{border-right:0; border-bottom:1px solid var(--line-2); max-height:none; overflow:visible;
       display:grid; grid-template-columns:1fr 1fr; gap:14px 18px; align-items:start}
     .rail-nav{grid-column:1 / -1; grid-auto-flow:column; grid-auto-columns:max-content; overflow-x:auto; gap:6px}
@@ -522,6 +554,16 @@
       </p>
     </div>
 
+    <div class="launch-bar reveal">
+      <button class="btn btn-primary" id="launchBtn" type="button">
+        Launch the workspace
+        <span aria-hidden="true" style="margin-left:6px">&#8599;</span>
+      </button>
+      <span class="launch-hint">
+        Opens full-screen and runs a live trade, the way the released app opens &middot; <kbd>Esc</kbd> to come back
+      </span>
+    </div>
+
     <div class="app reveal" id="app">
       <!-- window chrome -->
       <div class="app-chrome">
@@ -531,6 +573,7 @@
           <span class="badge low" id="lotChip" style="display:none">no lot</span>
           <button class="btn btn-primary btn-sm" id="runBtn" type="button">Run full flow</button>
           <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Reset</button>
+          <button class="btn btn-ghost btn-sm" id="exitBtn" type="button" hidden>Exit</button>
         </div>
       </div>
 
@@ -1037,6 +1080,7 @@
       ovNote: $("ovNote"), flowNote: $("flowNote"), ordersNote: $("ordersNote"), riskNote: $("riskNote"),
       riskPct: $("riskPct"), riskTag: $("riskTag"),
       body: $("ledgerBody"), log: $("log"),
+      launch: $("launchBtn"), exit: $("exitBtn"), demo: document.getElementById("demo"),
       nodes: document.querySelectorAll(".pnode"),
       links: document.querySelectorAll(".plink"),
       navBtns: document.querySelectorAll(".rail-nav button")
@@ -1569,6 +1613,63 @@
         say("exported " + S.orders.length + " order(s) \u2192 csv", "good");
       } catch (e) { say("export failed in this browser", "warn"); }
     }
+
+    /* ---------------- launch mode ---------------- */
+    /* The workspace can open as the whole screen, the way the released app
+       would. Deep-linkable at #app, closable with Esc or the browser's back. */
+    function isLive() { return document.body.classList.contains("app-live"); }
+
+    function repaintSoon() {
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { animateCharts(); });
+      });
+    }
+
+    function launchApp(autoplay) {
+      if (!APP || isLive()) return;
+      document.body.classList.add("app-live");
+      D.exit.hidden = false;
+      try {
+        if (location.hash !== "#app") history.pushState({ app: true }, "", "#app");
+      } catch (e) { /* file:// or blocked history — the view still opens */ }
+      repaintSoon();
+      // Opening on an empty workspace looks broken; a launched app has data in it.
+      if (autoplay !== false && !S.lot && !S.orders.length) runFlow();
+    }
+
+    function exitApp(goBack) {
+      if (!isLive()) return;
+      document.body.classList.remove("app-live");
+      D.exit.hidden = true;
+      clearTimers();
+      running = false;
+      D.run.disabled = false;
+      D.run.textContent = "Run full flow";
+      if (goBack !== false) {
+        try {
+          if (location.hash === "#app") history.pushState({}, "", location.pathname + location.search);
+        } catch (e) { /* noop */ }
+      }
+      repaintSoon();
+      if (D.demo && D.demo.scrollIntoView) D.demo.scrollIntoView({ behavior: "auto", block: "start" });
+    }
+
+    if (D.launch) D.launch.addEventListener("click", function () { launchApp(true); });
+    if (D.exit) D.exit.addEventListener("click", function () { exitApp(true); });
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.key === "Escape" || e.key === "Esc") && isLive()) exitApp(true);
+    });
+
+    window.addEventListener("popstate", function () {
+      if (location.hash === "#app") launchApp(false);
+      else exitApp(false);
+    });
+
+    /* arriving on .../#app should open straight into the workspace */
+    setTimeout(function () {
+      if (location.hash === "#app") launchApp(true);
+    }, 0);
 
     /* ---------------- rail navigation ---------------- */
     function setActive(id) {
