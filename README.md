@@ -15,6 +15,7 @@
 | --- | --- |
 | **Investor overview + interactive demo** | **https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/** |
 | Operator console (talks to a live API) | https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/console.html |
+| **Pilot pack** (summary, LOI, onboarding, API) | https://gpowerluv.github.io/AgriLedger-Feed-a-Home-Commerce-Layer-/pilot-pack.html |
 | Investor page source | [`web/index.html`](web/index.html) |
 | API reference (when running locally) | `http://127.0.0.1:8000/docs` |
 
