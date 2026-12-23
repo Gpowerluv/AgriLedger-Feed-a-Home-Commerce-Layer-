@@ -1,0 +1,14 @@
+{
+  "name": "agriledger-console-tests",
+  "private": true,
+  "type": "module",
+  "description": "jsdom-driven tests for web/console.html (demo store and live API modes)",
+  "scripts": {
+    "test": "node demo.test.mjs && node live.test.mjs",
+    "test:demo": "node demo.test.mjs",
+    "test:live": "node live.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^24.1.3"
+  }
+}

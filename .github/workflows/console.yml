@@ -1,0 +1,55 @@
+name: console
+
+# The console is a static file with no build step, so nothing here checks that
+# it compiles. What it checks is that it *works*: demo mode in jsdom, then live
+# mode against a real uvicorn process over real HTTP.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  console:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install API dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install test dependencies
+        working-directory: tests/js
+        run: npm ci
+
+      - name: Demo-store suite
+        working-directory: tests/js
+        run: node demo.test.mjs
+
+      - name: Start the API
+        run: |
+          uvicorn api.main:app --host 127.0.0.1 --port 8010 --log-level warning &
+          for i in $(seq 1 30); do
+            if curl -sf -m 2 http://127.0.0.1:8010/health > /dev/null; then
+              echo "api up after ${i}s"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "API never became healthy"
+          exit 1
+
+      - name: Live-mode suite (real HTTP)
+        working-directory: tests/js
+        env:
+          BASE_URL: http://127.0.0.1:8010
+        run: node live.test.mjs
