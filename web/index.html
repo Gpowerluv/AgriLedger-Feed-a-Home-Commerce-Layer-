@@ -686,7 +686,7 @@
     <!-- API surface -->
     <div class="card reveal" id="api" style="margin-top:22px">
       <span class="num">API SURFACE</span>
-      <h3 style="margin-bottom:6px">Eight endpoints. The same contract this workspace just executed.</h3>
+      <h3 style="margin-bottom:6px">Twelve operations across nine paths. The same contract this workspace just executed.</h3>
       <p class="muted" style="font-size:13.5px;margin-bottom:18px">
         FastAPI, typed request/response models, an in-memory store for demos and a Postgres/Supabase
         schema for production. Interactive OpenAPI docs are served at <code>/docs</code> when the API is running.
@@ -695,13 +695,15 @@
         <div class="api-row"><span class="verb get">get</span><code>/health</code><span class="desc">Liveness probe</span></div>
         <div class="api-row"><span class="verb post">post</span><code>/farms/</code><span class="desc">Register a co-operative</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/farms/</code><span class="desc">List registered farms</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/farms/{farm_id}</code><span class="desc">One farm record</span></div>
         <div class="api-row"><span class="verb post">post</span><code>/listings/</code><span class="desc">Publish a harvest lot</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/listings/</code><span class="desc">Browse lots and status</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/listings/{listing_id}</code><span class="desc">One lot with its risk tier</span></div>
         <div class="api-row"><span class="verb post">post</span><code>/orders/</code><span class="desc">Place order, compute 5% fee</span></div>
-        <div class="api-row"><span class="verb patch">patch</span><code>/orders/{id}/escrow</code><span class="desc">Advance escrow state</span></div>
+        <div class="api-row"><span class="verb get">get</span><code>/orders/</code><span class="desc">List orders and escrow state</span></div>
+        <div class="api-row"><span class="verb patch">patch</span><code>/orders/{order_id}/escrow</code><span class="desc">Advance escrow state</span></div>
         <div class="api-row"><span class="verb post">post</span><code>/telemetry/</code><span class="desc">Log moisture, return risk tier</span></div>
         <div class="api-row"><span class="verb get">get</span><code>/analytics/summary</code><span class="desc">GMV, fee revenue, spoiled lots</span></div>
-        <div class="api-row"><span class="verb get">get</span><code>/docs</code><span class="desc">Interactive OpenAPI reference</span></div>
       </div>
     </div>
 
@@ -1010,6 +1012,13 @@
     ? window.requestAnimationFrame.bind(window)
     : function (fn) { return setTimeout(function () { fn(_now()); }, 16); };
   var APP = document.getElementById("app");
+  var STEP_LABELS = {
+    1: "Publish lot",
+    2: "Place order",
+    3: "Fund escrow",
+    4: "Send telemetry",
+    5: "Release payout"
+  };
 
   if (APP) {
     var $ = function (id) { return document.getElementById(id); };
@@ -1381,14 +1390,25 @@
       var fundedOnly = S.orders.filter(function (o) { return o.escrow === "funded"; }).length;
 
       var avail = { 1: !hasLot, 2: hasLot && S.lot.remaining > 0 && S.lot.status === "available", 3: pending > 0, 4: hasLot, 5: fundedOnly > 0 };
+      var why = {
+        1: hasLot ? "a lot is already live, press Reset to publish another" : "",
+        2: !hasLot ? "publish a lot first" : (S.lot.remaining <= 0 ? "this lot is sold out — reset to publish a new one" : ""),
+        3: pending > 0 ? "" : "place an order first",
+        4: hasLot ? "" : "publish a lot first",
+        5: fundedOnly > 0 ? "" : "fund escrow first"
+      };
       var marks = steps;
       [D.s1, D.s2, D.s3, D.s4, D.s5].forEach(function (btn, idx) {
-        btn.disabled = !avail[idx + 1];
+        var step = idx + 1;
+        btn.disabled = !avail[step];
+        // A greyed-out step should say why, not just refuse the click.
+        btn.title = avail[step] ? STEP_LABELS[step] : STEP_LABELS[step] + " — " + why[step];
         btn.classList.toggle("done", !!marks[idx]);
         btn.querySelector(".idx").textContent = marks[idx] ? "\u2713" : String(idx + 1);
       });
 
       D.csv.disabled = S.orders.length === 0;
+      D.csv.title = S.orders.length ? "Download the order ledger as CSV" : "No orders to export yet — run a trade first";
 
       if (hasLot) {
         D.lotChip.style.display = "inline-flex";
@@ -1420,13 +1440,17 @@
     }
 
     /* ---------------- actions ---------------- */
+    /* Every control answers when clicked. A step out of order explains itself
+       in the log instead of doing nothing, so no button is ever a dead click. */
+    function nudge(msg) { say(msg, "warn"); }
+
     function cropPrice() {
       var opt = D.crop.options[D.crop.selectedIndex];
       return Number(opt.getAttribute("data-p")) || 300;
     }
 
     function publish() {
-      if (S.lot) return;
+      if (S.lot) { nudge("a lot is already live — press Reset to publish another"); return; }
       var total = Math.max(50, Number(D.lotKg.value) || 500);
       var price = Math.max(20, Number(D.price.value) || 350);
       S.lot = { crop: D.crop.value, total: total, remaining: total, price: price, readings: 0, status: "available", risk: "low" };
@@ -1437,8 +1461,11 @@
     }
 
     function placeOrder() {
-      if (!S.lot || S.lot.remaining <= 0) return;
-      var qty = Math.min(Math.max(10, Number(D.orderKg.value) || 0), S.lot.remaining);
+      if (!S.lot) { nudge("publish a lot first — step 1"); return; }
+      if (S.lot.remaining <= 0) { nudge("this lot is sold out — reset and publish a new one"); return; }
+      var want = Math.max(10, Number(D.orderKg.value) || 0);
+      var qty = Math.min(want, S.lot.remaining);
+      if (qty < want) nudge("only " + mass(S.lot.remaining) + " left in this lot — order trimmed to " + mass(qty));
       var gross = Math.round(qty * S.lot.price * 100) / 100;
       var fee = Math.round(gross * DEMO_FEE * 100) / 100;
       var net = Math.round((gross - fee) * 100) / 100;
@@ -1457,7 +1484,7 @@
 
     function fund() {
       var pend = S.orders.filter(function (o) { return o.escrow === "pending"; });
-      if (!pend.length) return;
+      if (!pend.length) { nudge("nothing pending — place an order first (step 2)"); return; }
       var sum = 0;
       pend.forEach(function (o) { o.escrow = "funded"; sum += o.gross; });
       say("PATCH escrow \u2192 funded \u00b7 " + money(sum) + " held", "good");
@@ -1465,7 +1492,7 @@
     }
 
     function telemetry() {
-      if (!S.lot) return;
+      if (!S.lot) { nudge("publish a lot first — telemetry is logged against a lot"); return; }
       var pct = Number(D.moist.value);
       var risk = riskOf(pct);
       S.lot.readings += 1;
@@ -1484,7 +1511,7 @@
 
     function release() {
       var f = S.orders.filter(function (o) { return o.escrow === "funded"; });
-      if (!f.length) return;
+      if (!f.length) { nudge("nothing funded — fund escrow first (step 3)"); return; }
       var net = 0, fee = 0;
       f.forEach(function (o) { o.escrow = "released"; net += o.net; fee += o.fee; });
       say("PATCH escrow \u2192 released \u00b7 " + money(net) + " paid, " + money(fee) + " booked", "good");
@@ -1528,7 +1555,7 @@
     }
 
     function exportCsv() {
-      if (!S.orders.length) return;
+      if (!S.orders.length) { nudge("no orders to export yet — run a trade first"); return; }
       var rows = [["order_id", "buyer", "qty_kg", "gross_ngn", "platform_fee_ngn", "net_ngn", "escrow_status"]];
       S.orders.forEach(function (o) { rows.push([o.id, o.buyer, o.qty, o.gross, o.fee, o.net, o.escrow]); });
       var csv = rows.map(function (r) { return r.join(","); }).join("\n");

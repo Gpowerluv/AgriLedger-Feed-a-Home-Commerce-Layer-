@@ -1,0 +1,75 @@
+"""Guards on the published site: the landing page must not drift from the API
+spec it advertises, and the contact address must never sit in the HTML source.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+INDEX = ROOT / "web" / "index.html"
+PILOT_PACK = ROOT / "web" / "pilot-pack.html"
+SPEC = ROOT / "docs" / "openapi.json"
+
+VERBS = ("get", "post", "patch", "put", "delete")
+
+
+def _spec_operations() -> list[tuple[str, str]]:
+    spec = json.loads(SPEC.read_text(encoding="utf-8"))
+    ops: list[tuple[str, str]] = []
+    for path, methods in spec["paths"].items():
+        for method in methods:
+            if method in VERBS:
+                ops.append((method, path))
+    return ops
+
+
+def test_api_card_on_landing_page_matches_openapi_spec() -> None:
+    """The API surface card is derived from docs/openapi.json, not typed by hand."""
+    html = INDEX.read_text(encoding="utf-8")
+    card = re.findall(
+        r'<span class="verb (\w+)">\w+</span><code>([^<]+)</code>', html
+    )
+
+    # Order in the card is a presentation choice; the set of operations must match.
+    assert sorted(card) == sorted(_spec_operations()), (
+        "web/index.html API card has drifted from docs/openapi.json — "
+        f"page has {len(card)} rows, spec has {len(_spec_operations())} operations"
+    )
+
+
+def test_api_card_heading_states_the_real_count() -> None:
+    html = INDEX.read_text(encoding="utf-8")
+    paths = len(json.loads(SPEC.read_text(encoding="utf-8"))["paths"])
+    ops = len(_spec_operations())
+
+    words = {
+        8: "Eight", 9: "Nine", 10: "Ten", 11: "Eleven",
+        12: "Twelve", 13: "Thirteen", 14: "Fourteen",
+    }
+    heading = f"{words[ops]} operations across {words[paths].lower()} paths"
+    assert heading in html, f"landing page should claim '{heading}'"
+
+
+def test_contact_address_is_not_a_literal_in_served_html() -> None:
+    """The address is assembled at runtime; it must not appear in the source."""
+    for page in (INDEX, PILOT_PACK):
+        html = page.read_text(encoding="utf-8")
+        assert "@gmail.com" not in html, f"{page.name} leaks the contact address"
+
+
+def test_pilot_pack_exists_and_is_linked() -> None:
+    """The investor CTA promises a pack — it must be present and reachable."""
+    assert PILOT_PACK.exists()
+    assert "./pilot-pack.html" in INDEX.read_text(encoding="utf-8")
+
+
+def test_every_demo_control_has_an_action_handler() -> None:
+    """No dead buttons: each step button in the rail is wired to a handler."""
+    html = INDEX.read_text(encoding="utf-8")
+    steps = re.findall(r'<button[^>]*id="(s[1-5])"', html)
+    assert len(steps) == 5, f"expected 5 step buttons, found {steps}"
+    for handler in ("publish", "placeOrder", "fund", "telemetry", "release"):
+        assert f"function {handler}(" in html, f"{handler} handler missing"
