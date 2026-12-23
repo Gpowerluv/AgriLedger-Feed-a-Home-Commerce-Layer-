@@ -1,166 +1,1272 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AgriLedger — Operator Console</title>
-    <style>
-      body { font-family: system-ui, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; }
-      section { border: 1px solid #ddd; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
-      label { display: block; margin-top: 0.5rem; font-size: 0.9rem; }
-      input, select, button { margin-top: 0.25rem; padding: 0.45rem; width: 100%; box-sizing: border-box; }
-      button { cursor: pointer; font-weight: 600; margin-top: 0.75rem; }
-      pre { background: #111; color: #eee; padding: 0.75rem; border-radius: 6px; overflow-x: auto; }
-    </style>
-  </head>
-  <body>
-    <p style="font-size:0.85rem"><a href="./">&larr; Back to the investor overview</a></p>
-    <h1>AgriLedger — Operator Console</h1>
-    <p>Farm-to-buyer listings, 5% fee-tracked orders, and cold-chain risk telemetry.</p>
+<head>
+<meta charset="utf-8" />
+<script>document.documentElement.className += " js";</script>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AgriLedger — Operator Console</title>
+<meta name="description" content="AgriLedger operator console: register co-operatives, publish harvest lots, place 5% fee orders, move escrow and log moisture telemetry." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%230C2A1E'/><path d='M9 23c0-7 5-11 14-11 0 9-5 14-14 14z' fill='%23C4F16A'/></svg>" />
+<style>
+  :root{
+    --ink:#10231A; --ink-2:#33473C; --forest:#0C2A1E; --leaf:#1F7A46; --lime:#C4F16A;
+    --cream:#FAF7F0; --line:#DED8C8; --line-2:#EDE8DA; --muted:#6B7B71;
+    --red:#A32B1E; --amber:#B4630A; --blue:#1F5F8B;
+    --serif: ui-serif, Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --shadow-lg: 0 24px 60px -30px rgba(12,42,30,.5);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--cream); color:var(--ink); font-family:var(--sans); font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  h1,h2,h3,h4{font-family:var(--serif); font-weight:600; margin:0; letter-spacing:-.01em}
 
-    <section>
-      <h2>API Base URL</h2>
-      <input id="api-base" value="" placeholder="Same origin (this server)" />
-      <p style="font-size:0.85rem;color:#555">Leave empty to use this same server, or paste a deployed API URL (e.g. Render).</p>
-    </section>
+  /* ---------- top bar ---------- */
+  .top{background:var(--forest); color:#E4F0E7; padding:12px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; position:sticky; top:0; z-index:40}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--serif); font-size:16px; font-weight:600; color:#F4FBEE}
+  .brand .mark{width:22px;height:22px;border-radius:6px;background:var(--lime);display:grid;place-items:center;color:var(--forest);font-family:var(--sans);font-size:12px;font-weight:800}
+  .brand .sep{opacity:.4; font-weight:400}
+  .brand em{font-style:normal; color:#9FBAA6; font-family:var(--mono); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase}
+  .top .spacer{flex:1}
 
-    <section>
-      <h2>1. Register Farm</h2>
-      <form id="farm-form">
-        <label>Name <input name="name" value="Oka Cluster Co-op" required /></label>
-        <label>State <input name="location_state" value="Edo" required /></label>
-        <label>Cluster Area <input name="cluster_area" value="Benin City" /></label>
-        <label>Phone <input name="contact_phone" value="+2348000000001" required /></label>
-        <button type="submit">Create Farm</button>
+  .conn{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .field-inline{display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); border-radius:8px; padding:2px 4px 2px 10px}
+  .field-inline span{font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:#9FBAA6}
+  .field-inline input{background:transparent; border:0; color:#EAF3E6; font-family:var(--mono); font-size:12px; padding:7px 4px; width:230px; outline:none}
+  .field-inline input::placeholder{color:#6E8A78}
+
+  .pill{display:inline-flex; align-items:center; gap:6px; font-family:var(--mono); font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:5px 10px; border-radius:99px; border:1px solid transparent; white-space:nowrap}
+  .pill i{width:6px;height:6px;border-radius:50%; background:currentColor; display:block}
+  .pill.demo{background:rgba(196,241,106,.14); color:var(--lime); border-color:rgba(196,241,106,.3)}
+  .pill.live{background:rgba(127,191,99,.16); color:#B7E88B; border-color:rgba(183,232,139,.35)}
+  .pill.off{background:rgba(226,114,91,.16); color:#F09A8C; border-color:rgba(240,154,140,.35)}
+  .pill.busy{background:rgba(232,180,75,.16); color:#EFC97A; border-color:rgba(239,201,122,.35)}
+
+  .btn{font-family:var(--sans); font-size:13px; font-weight:600; line-height:1; padding:9px 14px; border-radius:8px; border:1px solid transparent; cursor:pointer; white-space:nowrap; transition:background .15s,border-color .15s,transform .08s,opacity .15s}
+  .btn:active{transform:translateY(1px)}
+  .btn[disabled]{opacity:.45; cursor:not-allowed}
+  .btn-primary{background:var(--lime); color:var(--forest)}
+  .btn-primary:hover{background:#B7E85F}
+  .btn-ghost{background:rgba(255,255,255,.08); color:#E4F0E7; border-color:rgba(255,255,255,.2)}
+  .btn-ghost:hover{background:rgba(255,255,255,.15)}
+  .btn-solid{background:var(--forest); color:#F4FBEE}
+  .btn-solid:hover{background:#0A2320}
+  .btn-line{background:#fff; color:var(--ink-2); border-color:var(--line)}
+  .btn-line:hover{border-color:var(--ink-2); color:var(--ink)}
+  .btn-sm{font-size:12px; padding:6px 10px; border-radius:6px}
+  .btn-danger{background:#fff; color:var(--red); border-color:#E8C4BE}
+  .btn-danger:hover{background:#FBEFED}
+
+  /* ---------- action strip ---------- */
+  .strip{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 20px; background:#fff; border-bottom:1px solid var(--line-2)}
+  .strip .lbl{font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-right:2px}
+  .strip .divider{width:1px; height:20px; background:var(--line-2); margin:0 4px}
+  .hint{font-size:12px; color:var(--muted)}
+
+  /* ---------- layout ---------- */
+  .grid{display:grid; grid-template-columns:320px 1fr; gap:0; align-items:start; min-height:calc(100vh - 108px)}
+  .rail{background:#FAF9F5; border-right:1px solid var(--line-2); padding:16px; display:flex; flex-direction:column; gap:12px; position:sticky; top:108px; max-height:calc(100vh - 108px); overflow-y:auto}
+  .main{padding:16px 20px 40px; min-width:0}
+
+  .card{background:#fff; border:1px solid var(--line); border-radius:10px; padding:14px}
+  .card h4{font-family:var(--sans); font-size:11px; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); font-weight:700; margin-bottom:10px; display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .card h4 .n{font-family:var(--mono); color:var(--leaf); font-size:10.5px}
+
+  .field{margin-bottom:8px}
+  .field label{display:block; font-size:11px; font-weight:600; color:var(--ink-2); margin-bottom:3px; letter-spacing:.01em}
+  .field input, .field select{width:100%; font-family:var(--sans); font-size:13px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--ink); outline:none}
+  .field input:focus, .field select:focus{border-color:var(--leaf); box-shadow:0 0 0 3px rgba(31,122,70,.12)}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .chips{display:flex; gap:5px; margin-top:6px}
+  .chip{font-family:var(--mono); font-size:10.5px; font-weight:700; padding:4px 7px; border-radius:5px; border:1px solid var(--line); background:#fff; color:var(--ink-2); cursor:pointer}
+  .chip:hover{border-color:var(--leaf); color:var(--leaf)}
+  .card .btn{width:100%; margin-top:4px}
+
+  /* ---------- kpis ---------- */
+  .kpis{display:grid; grid-template-columns:repeat(6,1fr); gap:10px; margin-bottom:12px}
+  .kpi{border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fff; min-width:0}
+  .kpi span{display:block; font-size:10px; text-transform:uppercase; letter-spacing:.07em; color:var(--muted); font-weight:600}
+  .kpi b{display:block; font-family:var(--mono); font-size:17px; font-variant-numeric:tabular-nums; margin-top:3px; letter-spacing:-.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .kpi i.bar{display:block; height:3px; border-radius:2px; background:var(--line-2); margin-top:6px; overflow:hidden}
+  .kpi i.bar b{display:block; height:100%; width:0; background:var(--leaf); transition:width .5s cubic-bezier(.2,.7,.2,1)}
+
+  /* ---------- charts ---------- */
+  .charts{display:grid; grid-template-columns:1.5fr 1fr 1fr; gap:12px; margin-bottom:12px}
+  .chart{border:1px solid var(--line); border-radius:10px; padding:12px 14px 10px; background:#fff; min-width:0}
+  .chart .hd{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px}
+  .chart .hd span{font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600}
+  .chart .hd em{font-style:normal; font-family:var(--mono); font-size:11px; color:var(--leaf)}
+  canvas{display:block; width:100%; height:150px}
+  .chart.tall canvas{height:164px}
+
+  /* ---------- tabs + tables ---------- */
+  .tabs{display:flex; gap:4px; margin-bottom:-1px; flex-wrap:wrap}
+  .tab{font-family:var(--sans); font-size:12.5px; font-weight:600; padding:8px 14px; border:1px solid transparent; border-bottom:0; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); cursor:pointer}
+  .tab .cnt{font-family:var(--mono); font-size:10px; opacity:.7; margin-left:5px}
+  .tab.on{background:#fff; border-color:var(--line); color:var(--ink)}
+  .panel{background:#fff; border:1px solid var(--line); border-radius:0 10px 10px 10px; overflow:hidden}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; border-bottom:1px solid var(--line-2); flex-wrap:wrap}
+  .panel-head .t{font-size:12px; color:var(--muted)}
+  .tbl-wrap{overflow-x:auto}
+  table{width:100%; border-collapse:collapse; font-size:12.5px}
+  th{text-align:left; font-size:9.5px; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); font-weight:700; padding:8px 12px; border-bottom:1px solid var(--line-2); background:#FCFBF7; white-space:nowrap}
+  td{padding:9px 12px; border-bottom:1px solid #F4F1E9; vertical-align:middle}
+  tr:last-child td{border-bottom:0}
+  tbody tr:hover{background:#FCFBF7}
+  td.mono, .mono{font-family:var(--mono); font-variant-numeric:tabular-nums}
+  .id{font-family:var(--mono); font-size:11px; color:var(--muted)}
+  .empty{padding:26px 14px; text-align:center; color:var(--muted); font-size:12.5px}
+  .act{display:flex; gap:4px; flex-wrap:wrap}
+  .badge{display:inline-flex; align-items:center; gap:4px; font-family:var(--mono); font-size:9.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; padding:3px 7px; border-radius:99px}
+  .badge::before{content:""; width:5px;height:5px;border-radius:50%; background:currentColor}
+  .b-available,.b-released,.b-low{background:#E8F3EA; color:#1F7A46}
+  .b-reserved,.b-funded,.b-moderate{background:#FBF0DE; color:#B4630A}
+  .b-pending{background:#EEF1F4; color:#4B6478}
+  .b-sold{background:#E9EEF2; color:#33526B}
+  .b-spoiled,.b-high,.b-refunded{background:#FBEBE8; color:#A32B1E}
+
+  /* ---------- log ---------- */
+  .log-wrap{margin-top:12px; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#0C2A1E}
+  .log-head{display:flex; align-items:center; gap:8px; padding:9px 12px; background:#0A2320; border-bottom:1px solid rgba(255,255,255,.08); flex-wrap:wrap}
+  .log-head .t{font-family:var(--mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase; color:#7FA08B; font-weight:700}
+  .log-head .spacer{flex:1}
+  .log{max-height:190px; overflow-y:auto; padding:6px 0; font-family:var(--mono); font-size:11.5px; line-height:1.7}
+  .log .row{display:flex; gap:10px; padding:1px 12px; color:#B9D2BF}
+  .log .row .tm{color:#5E7F6D; flex:none}
+  .log .row.good .m{color:#B7E88B}
+  .log .row.warn .m{color:#EFC97A}
+  .log .row.bad .m{color:#F09A8C}
+  .log .row .m{word-break:break-word}
+  .log .row .tag{flex:none; font-weight:700; color:#7FA08B}
+
+  .foot{padding:14px 20px 26px; color:var(--muted); font-size:12px; display:flex; gap:14px; flex-wrap:wrap; border-top:1px solid var(--line-2); background:var(--cream)}
+  .foot a{text-decoration:none; border-bottom:1px solid var(--line)}
+  .foot a:hover{border-color:var(--ink)}
+
+  .toast{position:fixed; right:16px; bottom:16px; z-index:80; display:flex; flex-direction:column; gap:8px; align-items:flex-end}
+  .toast div{background:var(--forest); color:#E4F0E7; border-radius:8px; padding:10px 14px; font-size:12.5px; box-shadow:var(--shadow-lg); animation:tin .22s ease-out}
+  .toast div.err{background:#7A2015}
+  @keyframes tin{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
+
+  @media (max-width:1180px){
+    .kpis{grid-template-columns:repeat(3,1fr)}
+    .charts{grid-template-columns:1fr 1fr}
+    .charts .chart:first-child{grid-column:1 / -1}
+  }
+  @media (max-width:980px){
+    .grid{grid-template-columns:1fr}
+    .rail{position:static; max-height:none; border-right:0; border-bottom:1px solid var(--line-2)}
+    .charts{grid-template-columns:1fr}
+  }
+  @media (max-width:620px){
+    .kpis{grid-template-columns:1fr 1fr}
+    .top{padding:10px 14px}
+    .strip{padding:10px 14px}
+    .main{padding:14px}
+    .field-inline input{width:150px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark">A</span>
+    <span>AgriLedger <span class="sep">/</span></span>
+    <em>Operator console</em>
+  </div>
+  <div class="spacer"></div>
+  <div class="conn">
+    <span class="pill demo" id="statusPill"><i></i> demo data</span>
+    <label class="field-inline" for="apiBase">
+      <span>api</span>
+      <input id="apiBase" spellcheck="false" placeholder="https://your-api.onrender.com" />
+    </label>
+    <button class="btn btn-ghost" id="connectBtn" type="button">Connect</button>
+    <button class="btn btn-ghost" id="demoBtn" type="button">Use demo data</button>
+  </div>
+</header>
+
+<div class="strip">
+  <span class="lbl">Actions</span>
+  <button class="btn btn-primary" id="refreshBtn" type="button">Refresh all</button>
+  <button class="btn btn-line" id="healthBtn" type="button">Health check</button>
+  <span class="divider"></span>
+  <button class="btn btn-solid" id="seedBtn" type="button">Seed a demo trade</button>
+  <button class="btn btn-line" id="fundAllBtn" type="button">Fund pending escrow</button>
+  <button class="btn btn-line" id="releaseAllBtn" type="button">Release funded</button>
+  <span class="divider"></span>
+  <button class="btn btn-line" id="exportBtn" type="button">Export JSON</button>
+  <button class="btn btn-line" id="copyBtn" type="button">Copy JSON</button>
+  <button class="btn btn-line" id="clearBtn" type="button">Clear log</button>
+  <span class="hint" id="stripHint">Runs entirely in your browser — the same fee and risk rules as the API.</span>
+</div>
+
+<main class="grid">
+  <!-- ==================== RAIL: actions ==================== -->
+  <aside class="rail">
+    <div class="card">
+      <h4>1 · Register co-operative <span class="n">POST /farms/</span></h4>
+      <form id="farmForm">
+        <div class="field"><label for="fName">Name</label><input id="fName" value="Oka Cluster Co-op" required /></div>
+        <div class="row2">
+          <div class="field"><label for="fState">State</label>
+            <select id="fState"><option>Edo</option><option>Ondo</option><option>Delta</option><option>Kogi</option></select>
+          </div>
+          <div class="field"><label for="fArea">Cluster area</label><input id="fArea" value="Benin City" /></div>
+        </div>
+        <div class="field"><label for="fPhone">Contact phone</label><input id="fPhone" value="+2348000000001" /></div>
+        <button class="btn btn-solid" type="submit">Create farm</button>
       </form>
-    </section>
+    </div>
 
-    <section>
-      <h2>2. Publish Produce Listing</h2>
-      <form id="listing-form">
-        <label>Farm UUID <input name="farm_id" id="listing-farm-id" required /></label>
-        <label>Crop Type <input name="crop_type" value="Cassava" required /></label>
-        <label>Quantity (kg) <input name="quantity_kg" type="number" step="0.1" value="500" required /></label>
-        <label>Unit Price (NGN/kg) <input name="unit_price_ngn" type="number" step="0.1" value="350" required /></label>
-        <label>Moisture (%) <input name="moisture_pct" type="number" step="0.1" value="13.0" /></label>
-        <button type="submit">Publish Listing</button>
+    <div class="card">
+      <h4>2 · Publish a harvest lot <span class="n">POST /listings/</span></h4>
+      <form id="listingForm">
+        <div class="field"><label for="lFarm">Farm</label><select id="lFarm"></select></div>
+        <div class="row2">
+          <div class="field"><label for="lCrop">Crop</label>
+            <select id="lCrop"><option>Cassava</option><option>Plantain</option><option>Tomato</option><option>Yam</option></select>
+          </div>
+          <div class="field"><label for="lKg">Quantity (kg)</label><input id="lKg" type="number" step="1" min="1" value="500" /></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="lPrice">₦ / kg</label><input id="lPrice" type="number" step="1" min="1" value="350" /></div>
+          <div class="field"><label for="lMoist">Moisture %</label><input id="lMoist" type="number" step="0.1" min="0" max="100" value="13" /></div>
+        </div>
+        <button class="btn btn-solid" type="submit">Publish lot</button>
       </form>
-    </section>
+    </div>
 
-    <section>
-      <h2>3. Create Order</h2>
-      <form id="order-form">
-        <label>Listing UUID <input name="listing_id" id="order-listing-id" required /></label>
-        <label>Buyer Name <input name="buyer_name" value="Benin Cold Hub" required /></label>
-        <label>Buyer Type
-          <select name="buyer_type">
-            <option value="cold_hub">cold_hub</option>
-            <option value="grocer">grocer</option>
-            <option value="institution">institution</option>
-          </select>
-        </label>
-        <label>Quantity (kg) <input name="quantity_kg" type="number" step="0.1" value="200" required /></label>
-        <button type="submit">Place Order</button>
+    <div class="card">
+      <h4>3 · Place an order <span class="n">POST /orders/</span></h4>
+      <form id="orderForm">
+        <div class="field"><label for="oListing">Lot</label><select id="oListing"></select></div>
+        <div class="row2">
+          <div class="field"><label for="oBuyer">Buyer</label><input id="oBuyer" value="Benin Cold Hub" /></div>
+          <div class="field"><label for="oType">Type</label>
+            <select id="oType"><option value="cold_hub">cold_hub</option><option value="grocer">grocer</option><option value="institution">institution</option></select>
+          </div>
+        </div>
+        <div class="field"><label for="oKg">Quantity (kg)</label><input id="oKg" type="number" step="1" min="1" value="200" /></div>
+        <button class="btn btn-solid" type="submit">Place order · 5% fee</button>
       </form>
-    </section>
+    </div>
 
-    <section>
-      <h2>4. Post Telemetry</h2>
-      <form id="telemetry-form">
-        <label>Listing UUID <input name="listing_id" id="telemetry-listing-id" required /></label>
-        <label>Moisture (%) <input name="moisture_pct" type="number" step="0.1" value="21.5" required /></label>
-        <label>Ambient Temp (C) <input name="ambient_temp_c" type="number" step="0.1" value="32.0" /></label>
-        <button type="submit">Record Telemetry</button>
+    <div class="card">
+      <h4>4 · Escrow <span class="n">PATCH /orders/{id}/escrow</span></h4>
+      <div class="field"><label for="eOrder">Order</label><select id="eOrder"></select></div>
+      <div class="row2">
+        <button class="btn btn-line btn-sm" id="eFund" type="button">Fund</button>
+        <button class="btn btn-line btn-sm" id="eRelease" type="button">Release</button>
+      </div>
+      <button class="btn btn-danger btn-sm" id="eRefund" type="button" style="margin-top:6px">Refund</button>
+    </div>
+
+    <div class="card">
+      <h4>5 · Telemetry <span class="n">POST /telemetry/</span></h4>
+      <form id="teleForm">
+        <div class="field"><label for="tListing">Lot</label><select id="tListing"></select></div>
+        <div class="row2">
+          <div class="field"><label for="tMoist">Moisture %</label><input id="tMoist" type="number" step="0.1" min="0" max="100" value="13" /></div>
+          <div class="field"><label for="tTemp">Ambient °C</label><input id="tTemp" type="number" step="0.1" value="32" /></div>
+        </div>
+        <div class="chips">
+          <button class="chip" type="button" data-moist="12">12% low</button>
+          <button class="chip" type="button" data-moist="17">17% moderate</button>
+          <button class="chip" type="button" data-moist="23">23% high</button>
+        </div>
+        <button class="btn btn-solid" type="submit" style="margin-top:8px">Record reading</button>
       </form>
-    </section>
+    </div>
+  </aside>
 
-    <section>
-      <h2>Live Output</h2>
-      <button id="refresh-btn" type="button">Refresh All</button>
-      <pre id="output">Click Refresh All to load live data from the API.</pre>
-    </section>
+  <!-- ==================== MAIN ==================== -->
+  <section class="main">
+    <div class="kpis">
+      <div class="kpi"><span>Farms</span><b id="kFarms">0</b><i class="bar"><b id="bFarms"></b></i></div>
+      <div class="kpi"><span>Lots</span><b id="kLots">0</b><i class="bar"><b id="bLots"></b></i></div>
+      <div class="kpi"><span>Available kg</span><b id="kKg">0</b><i class="bar"><b id="bKg"></b></i></div>
+      <div class="kpi"><span>Orders</span><b id="kOrders">0</b><i class="bar"><b id="bOrders"></b></i></div>
+      <div class="kpi"><span>Gross GMV</span><b id="kGmv">₦0</b><i class="bar"><b id="bGmv"></b></i></div>
+      <div class="kpi"><span>Fee revenue</span><b id="kFee" class="pos">₦0</b><i class="bar"><b id="bFee"></b></i></div>
+    </div>
 
-    <script>
-      const apiBase = () => (document.getElementById("api-base").value.trim() || window.location.origin).replace(/\/$/, "");
-      const out = document.getElementById("output");
-      document.getElementById("api-base").value = window.location.origin;
+    <div class="charts">
+      <div class="chart">
+        <div class="hd"><span>Order value &amp; fee</span><em id="barNote">no orders</em></div>
+        <canvas id="cvBars" role="img" aria-label="Order values with platform fee"></canvas>
+      </div>
+      <div class="chart">
+        <div class="hd"><span>Escrow state</span><em id="donutNote">0 orders</em></div>
+        <canvas id="cvDonut" role="img" aria-label="Orders by escrow state"></canvas>
+      </div>
+      <div class="chart tall">
+        <div class="hd"><span>Moisture risk</span><em id="gaugeNote">no reading</em></div>
+        <canvas id="cvGauge" role="img" aria-label="Latest moisture reading against spoilage thresholds"></canvas>
+      </div>
+    </div>
 
-      async function refresh() {
-        const base = apiBase();
-        const [farms, listings, orders, summary] = await Promise.all([
-          fetch(`${base}/farms/`).then(r => r.json()),
-          fetch(`${base}/listings/`).then(r => r.json()),
-          fetch(`${base}/orders/`).then(r => r.json()),
-          fetch(`${base}/analytics/summary`).then(r => r.json()),
-        ]);
-        out.textContent = JSON.stringify({ summary, farms, listings, orders }, null, 2);
+    <div class="tabs" role="tablist">
+      <button class="tab on" type="button" data-tab="orders">Orders <span class="cnt" id="cOrders">0</span></button>
+      <button class="tab" type="button" data-tab="lots">Lots <span class="cnt" id="cLots">0</span></button>
+      <button class="tab" type="button" data-tab="farms">Farms <span class="cnt" id="cFarms">0</span></button>
+      <button class="tab" type="button" data-tab="telemetry">Telemetry <span class="cnt" id="cTele">0</span></button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <span class="t" id="panelTitle">Every order carries its own fee calculation and escrow state.</span>
+        <button class="btn btn-line btn-sm" id="tabExport" type="button">Export this table (CSV)</button>
+      </div>
+      <div class="tbl-wrap" id="tableWrap"></div>
+    </div>
+
+    <div class="log-wrap">
+      <div class="log-head">
+        <span class="t">Event log · api calls</span>
+        <span class="spacer"></span>
+        <button class="btn btn-ghost btn-sm" id="logClear" type="button">Clear</button>
+        <button class="btn btn-ghost btn-sm" id="logCopy" type="button">Copy</button>
+      </div>
+      <div class="log" id="log" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>AgriLedger operator console</span>
+  <span>·</span>
+  <a href="./">Investor overview</a>
+  <span>·</span>
+  <a href="./pilot-pack.html">Pilot pack</a>
+  <span>·</span>
+  <span id="footMode">Demo store in this browser</span>
+</footer>
+
+<div class="toast" id="toast" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var FEE_RATE = 0.05;
+
+  /* ------------------------------------------------------------------ *
+   *  state + formatting
+   * ------------------------------------------------------------------ */
+  var MODE = "demo";                 // "demo" | "live"
+  var BASE = "";
+  var view = { tab: "orders" };
+  var data = { farms: [], listings: [], orders: [], telemetry: [], summary: null };
+
+  function money(v) {
+    var n = Number(v) || 0;
+    if (Math.abs(n) >= 1e6) return "\u20A6" + (n / 1e6).toFixed(1) + "m";
+    if (Math.abs(n) >= 1e4) return "\u20A6" + Math.round(n / 1e3) + "k";
+    return "\u20A6" + n.toLocaleString("en-NG", { maximumFractionDigits: 0 });
+  }
+  function fullMoney(v) {
+    return "\u20A6" + (Number(v) || 0).toLocaleString("en-NG", { maximumFractionDigits: 2 });
+  }
+  function kg(v) { return (Number(v) || 0).toLocaleString("en-NG", { maximumFractionDigits: 1 }) + " kg"; }
+  function short(id) { return String(id || "").slice(0, 8); }
+  function when(d) {
+    var t = new Date(d || Date.now());
+    return [t.getHours(), t.getMinutes(), t.getSeconds()]
+      .map(function (v) { return String(v).padStart(2, "0"); }).join(":");
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  log + toast
+   * ------------------------------------------------------------------ */
+  var logEl = $("log");
+  function say(msg, tone, tag) {
+    var row = document.createElement("div");
+    row.className = "row " + (tone || "");
+    var t = document.createElement("span"); t.className = "tm"; t.textContent = when();
+    var g = document.createElement("span"); g.className = "tag"; g.textContent = tag || "·";
+    var m = document.createElement("span"); m.className = "m"; m.textContent = msg;
+    row.appendChild(t); row.appendChild(g); row.appendChild(m);
+    logEl.appendChild(row);
+    logEl.scrollTop = logEl.scrollHeight;
+    while (logEl.children.length > 240) logEl.removeChild(logEl.firstChild);
+  }
+
+  function toast(msg, bad) {
+    var box = $("toast");
+    var d = document.createElement("div");
+    if (bad) d.className = "err";
+    d.textContent = msg;
+    box.appendChild(d);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 3200);
+  }
+
+  function status(kind, text) {
+    var p = $("statusPill");
+    p.className = "pill " + kind;
+    p.innerHTML = "<i></i>" + esc(text);
+    $("footMode").textContent = kind === "live" ? "Live API · " + BASE : "Demo store in this browser";
+    $("stripHint").textContent = kind === "live"
+      ? "Calls go to " + BASE + " — every button performs a real request."
+      : "Runs entirely in your browser — the same fee and risk rules as the API.";
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  demo store — mirrors api/routes/*.py exactly
+   * ------------------------------------------------------------------ */
+  var db = { farms: [], listings: [], orders: [], telemetry: [] };
+  var seq = 0;
+  function uid() {
+    seq += 1;
+    var r = "";
+    for (var i = 0; i < 4; i++) r += Math.floor(Math.random() * 0xffff).toString(16).padStart(4, "0");
+    return (seq.toString(16).padStart(4, "0") + "-" + r.slice(0, 4) + "-4" + r.slice(4, 7) + "-a" + r.slice(7, 10) + "-" + r.slice(10, 22)).slice(0, 36);
+  }
+  function riskOf(pct) {
+    if (pct >= 20) return "high";
+    if (pct >= 15) return "moderate";
+    return "low";
+  }
+
+  function demoApi(method, path, body) {
+    var p = path.split("?")[0];
+    var parts = p.split("/").filter(Boolean);
+
+    if (p === "/health") return { status: 200, data: { status: "ok" } };
+
+    if (parts[0] === "farms") {
+      if (method === "GET" && !parts[1]) return { status: 200, data: db.farms.slice().reverse() };
+      if (method === "GET" && parts[1]) {
+        var f = db.farms.filter(function (x) { return x.id === parts[1]; })[0];
+        return f ? { status: 200, data: f } : { status: 404, data: { detail: "Farm not found" } };
       }
-
-      document.getElementById("farm-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const res = await fetch(`${apiBase()}/farms/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(Object.fromEntries(fd.entries())),
-        }).then(r => r.json());
-        if (res.id) document.getElementById("listing-farm-id").value = res.id;
-        await refresh();
-      });
-
-      document.getElementById("listing-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        const res = await fetch(`${apiBase()}/listings/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            farm_id: fd.get("farm_id"),
-            crop_type: fd.get("crop_type"),
-            quantity_kg: Number(fd.get("quantity_kg")),
-            unit_price_ngn: Number(fd.get("unit_price_ngn")),
-            moisture_pct: fd.get("moisture_pct") ? Number(fd.get("moisture_pct")) : null,
-          }),
-        }).then(r => r.json());
-        if (res.id) {
-          document.getElementById("order-listing-id").value = res.id;
-          document.getElementById("telemetry-listing-id").value = res.id;
+      if (method === "POST") {
+        if (!body.name || !body.location_state || !body.contact_phone || String(body.contact_phone).length < 6) {
+          return { status: 422, data: { detail: "Name, state and a contact number of 6+ characters are required" } };
         }
-        await refresh();
-      });
+        var farm = {
+          id: uid(), name: body.name, location_state: body.location_state,
+          cluster_area: body.cluster_area || null, contact_phone: body.contact_phone, verified: false
+        };
+        db.farms.push(farm);
+        return { status: 201, data: farm };
+      }
+    }
 
-      document.getElementById("order-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        await fetch(`${apiBase()}/orders/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            listing_id: fd.get("listing_id"),
-            buyer_name: fd.get("buyer_name"),
-            buyer_type: fd.get("buyer_type"),
-            quantity_kg: Number(fd.get("quantity_kg")),
-          }),
+    if (parts[0] === "listings") {
+      if (method === "GET" && !parts[1]) return { status: 200, data: db.listings.slice().reverse() };
+      if (method === "GET" && parts[1]) {
+        var l = db.listings.filter(function (x) { return x.id === parts[1]; })[0];
+        return l ? { status: 200, data: l } : { status: 404, data: { detail: "Listing not found" } };
+      }
+      if (method === "POST") {
+        if (!db.farms.some(function (x) { return x.id === body.farm_id; })) {
+          return { status: 404, data: { detail: "Farm not found" } };
+        }
+        if (!(body.quantity_kg > 0) || !(body.unit_price_ngn > 0)) {
+          return { status: 422, data: { detail: "Quantity and unit price must be greater than zero" } };
+        }
+        var listing = {
+          id: uid(), farm_id: body.farm_id, crop_type: body.crop_type,
+          quantity_kg: Number(body.quantity_kg), unit_price_ngn: Number(body.unit_price_ngn),
+          moisture_pct: body.moisture_pct == null ? null : Number(body.moisture_pct),
+          status: "available"
+        };
+        if (listing.moisture_pct != null && riskOf(listing.moisture_pct) === "high") listing.status = "spoiled";
+        db.listings.push(listing);
+        return { status: 201, data: listing };
+      }
+    }
+
+    if (parts[0] === "orders") {
+      if (method === "GET" && !parts[1]) return { status: 200, data: db.orders.slice().reverse() };
+      if (method === "POST") {
+        var lot = db.listings.filter(function (x) { return x.id === body.listing_id; })[0];
+        if (!lot) return { status: 404, data: { detail: "Listing not found" } };
+        if (Number(body.quantity_kg) > lot.quantity_kg) {
+          return { status: 400, data: { detail: "Requested quantity exceeds listing" } };
+        }
+        var gross = Math.round(Number(body.quantity_kg) * lot.unit_price_ngn * 100) / 100;
+        var order = {
+          id: uid(), listing_id: lot.id, buyer_name: body.buyer_name, buyer_type: body.buyer_type,
+          quantity_kg: Number(body.quantity_kg), gross_amount_ngn: gross,
+          platform_fee_ngn: Math.round(gross * FEE_RATE * 100) / 100, escrow_status: "pending"
+        };
+        lot.quantity_kg = Math.round((lot.quantity_kg - order.quantity_kg) * 100) / 100;
+        if (lot.quantity_kg === 0) lot.status = "sold";
+        db.orders.push(order);
+        return { status: 201, data: order };
+      }
+      if (method === "PATCH" && parts[2] === "escrow") {
+        var o = db.orders.filter(function (x) { return x.id === parts[1]; })[0];
+        if (!o) return { status: 404, data: { detail: "Order not found" } };
+        o.escrow_status = body.escrow_status;
+        return { status: 200, data: o };
+      }
+    }
+
+    if (parts[0] === "telemetry" && method === "GET") return { status: 200, data: db.telemetry };
+
+    if (parts[0] === "telemetry" && method === "POST") {
+      var tl = db.listings.filter(function (x) { return x.id === body.listing_id; })[0];
+      if (!tl) return { status: 404, data: { detail: "Listing not found" } };
+      var pct = Number(body.moisture_pct);
+      if (!(pct >= 0 && pct <= 100)) return { status: 422, data: { detail: "Moisture must be between 0 and 100" } };
+      var lvl = riskOf(pct);
+      if (lvl === "high") tl.status = "spoiled";
+      tl.moisture_pct = pct;
+      var rec = {
+        listing_id: tl.id, moisture_pct: pct,
+        ambient_temp_c: body.ambient_temp_c == null ? null : Number(body.ambient_temp_c),
+        risk_level: lvl, recorded_at: new Date().toISOString()
+      };
+      db.telemetry.push(rec);
+      return { status: 200, data: { listing_id: tl.id, risk_level: lvl, recorded_at: rec.recorded_at } };
+    }
+
+    if (p === "/analytics/summary") {
+      var avail = db.listings.filter(function (x) { return x.status === "available"; })
+        .reduce(function (a, x) { return a + x.quantity_kg; }, 0);
+      var gross2 = db.orders.reduce(function (a, o) { return a + o.gross_amount_ngn; }, 0);
+      var fee2 = db.orders.reduce(function (a, o) { return a + o.platform_fee_ngn; }, 0);
+      return {
+        status: 200, data: {
+          total_farms: db.farms.length, total_listings: db.listings.length,
+          available_kg: Math.round(avail * 100) / 100,
+          spoiled_lots: db.listings.filter(function (x) { return x.status === "spoiled"; }).length,
+          total_orders: db.orders.length,
+          gross_gmv_ngn: Math.round(gross2 * 100) / 100,
+          platform_revenue_ngn: Math.round(fee2 * 100) / 100
+        }
+      };
+    }
+
+    return { status: 404, data: { detail: "No route " + method + " " + p } };
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  transport
+   * ------------------------------------------------------------------ */
+  function call(method, path, body) {
+    if (MODE === "demo") {
+      var r = demoApi(method, path, body || {});
+      say(path + " \u2192 " + r.status, r.status < 400 ? "good" : "bad", method);
+      return Promise.resolve(r);
+    }
+    if (typeof fetch !== "function") {
+      say(path + " \u2192 this browser cannot make API requests", "bad", method);
+      return Promise.resolve({ status: 0, data: { detail: "This browser has no fetch() — use demo mode" } });
+    }
+    var opts = { method: method, headers: { "Content-Type": "application/json" } };
+    if (body) opts.body = JSON.stringify(body);
+    return fetch(BASE + path, opts)
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var parsed = null;
+          try { parsed = txt ? JSON.parse(txt) : null; } catch (e) { parsed = { detail: txt }; }
+          say(path + " \u2192 " + res.status, res.ok ? "good" : "bad", method);
+          return { status: res.status, data: parsed };
         });
-        await refresh();
+      })
+      .catch(function (err) {
+        say(path + " \u2192 network error: " + err.message, "bad", method);
+        return { status: 0, data: { detail: "Network error — is the API reachable and CORS-enabled?" } };
       });
+  }
 
-      document.getElementById("telemetry-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const fd = new FormData(e.target);
-        await fetch(`${apiBase()}/telemetry/`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            listing_id: fd.get("listing_id"),
-            moisture_pct: Number(fd.get("moisture_pct")),
-            ambient_temp_c: fd.get("ambient_temp_c") ? Number(fd.get("ambient_temp_c")) : null,
-          }),
+  function fail(res) {
+    var msg = res && res.data && res.data.detail;
+    if (Array.isArray(msg)) msg = msg.map(function (e) { return e.msg || e.detail; }).join("; ");
+    toast(String(msg || "Request failed (" + ((res && res.status) || "?") + ")"), true);
+    if (res && res.data && res.data.detail) say(String(msg), "bad", "detail");
+    return false;
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  charts (canvas, device-pixel aware)
+   * ------------------------------------------------------------------ */
+  var INK = "#10231A", LEAF = "#1F7A46", LIME = "#C4F16A", LINE = "#EDE8DA", MUTED = "#6B7B71";
+  var AMBER = "#B4630A", RED = "#A32B1E", BLUE = "#4B6478";
+
+  function surface(cv) {
+    if (!cv || typeof cv.getContext !== "function") return null;
+    var dpr = window.devicePixelRatio || 1;
+    var rect = cv.getBoundingClientRect ? cv.getBoundingClientRect() : { width: 0, height: 0 };
+    var w = Math.max(120, Math.round(rect.width || cv.clientWidth || 320));
+    var h = Math.max(80, Math.round(rect.height || cv.clientHeight || 150));
+    if (cv.width !== Math.round(w * dpr)) cv.width = Math.round(w * dpr);
+    if (cv.height !== Math.round(h * dpr)) cv.height = Math.round(h * dpr);
+    var ctx = null;
+    try { ctx = cv.getContext("2d"); } catch (e) { return null; }
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  function emptyText(ctx, w, h, msg) {
+    ctx.fillStyle = MUTED;
+    ctx.font = "11px ui-sans-serif, system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(msg, w / 2, h / 2);
+  }
+
+  function drawBars() {
+    var c = surface($("cvBars"));
+    if (!c) return;
+    var ctx = c.ctx, W = c.w, H = c.h;
+    var padL = 8, padR = 8, padT = 10, padB = 18;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+
+    var orders = data.orders.slice().reverse();
+    if (!orders.length) {
+      ctx.strokeStyle = LINE;
+      for (var g = 0; g <= 3; g++) {
+        var gy = padT + (plotH / 3) * g;
+        ctx.beginPath(); ctx.moveTo(padL, gy); ctx.lineTo(W - padR, gy); ctx.stroke();
+      }
+      emptyText(ctx, W, H, "no orders yet");
+      $("barNote").textContent = "no orders";
+      return;
+    }
+
+    var max = 0;
+    orders.forEach(function (o) { if (o.gross_amount_ngn > max) max = o.gross_amount_ngn; });
+    max = max || 1;
+    var gap = 6;
+    var bw = Math.max(6, (plotW - gap * (orders.length - 1)) / orders.length);
+
+    orders.forEach(function (o, i) {
+      var x = padL + i * (bw + gap);
+      var gh = Math.max(2, (o.gross_amount_ngn / max) * plotH);
+      var fh = Math.max(1, (o.platform_fee_ngn / max) * plotH);
+      var y = padT + plotH - gh;
+      ctx.fillStyle = "#DCEBE1";
+      ctx.fillRect(x, y, bw, gh);
+      ctx.fillStyle = LEAF;
+      ctx.fillRect(x, padT + plotH - fh, bw, fh);
+      ctx.strokeStyle = "#C9DCCF";
+      ctx.strokeRect(x + .5, y + .5, bw - 1, gh - 1);
+    });
+
+    ctx.fillStyle = MUTED;
+    ctx.font = "9px ui-monospace, monospace";
+    ctx.textAlign = "left";
+    ctx.fillText(short(orders[0].id), padL, H - 5);
+    ctx.textAlign = "right";
+    ctx.fillText(short(orders[orders.length - 1].id), W - padR, H - 5);
+    $("barNote").textContent = orders.length + " order" + (orders.length === 1 ? "" : "s") + " · max " + money(max);
+  }
+
+  function drawDonut() {
+    var c = surface($("cvDonut"));
+    if (!c) return;
+    var ctx = c.ctx, W = c.w, H = c.h;
+    var counts = { pending: 0, funded: 0, released: 0, refunded: 0 };
+    data.orders.forEach(function (o) { if (counts[o.escrow_status] != null) counts[o.escrow_status] += 1; });
+    var total = data.orders.length;
+
+    var cx = W / 2, cy = H / 2 - 4, R = Math.min(W, H) * 0.30, r = R * 0.60;
+
+    if (!total) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, (R + r) / 2, 0, Math.PI * 2);
+      ctx.strokeStyle = LINE; ctx.lineWidth = R - r; ctx.stroke();
+      emptyText(ctx, W, H, "no orders yet");
+      $("donutNote").textContent = "0 orders";
+      return;
+    }
+
+    var colours = { released: LEAF, funded: LIME, pending: BLUE, refunded: RED };
+    var a0 = -Math.PI / 2;
+    ["released", "funded", "pending", "refunded"].forEach(function (k) {
+      if (!counts[k]) return;
+      var a1 = a0 + (counts[k] / total) * Math.PI * 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, a0, a1);
+      ctx.arc(cx, cy, r, a1, a0, true);
+      ctx.closePath();
+      ctx.fillStyle = colours[k];
+      ctx.fill();
+      a0 = a1;
+    });
+
+    ctx.fillStyle = INK;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "600 15px ui-monospace, monospace";
+    ctx.fillText(String(total), cx, cy - 3);
+    ctx.fillStyle = MUTED;
+    ctx.font = "8.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText("ORDERS", cx, cy + 10);
+    $("donutNote").textContent = counts.released + " released";
+  }
+
+  function drawGauge() {
+    var c = surface($("cvGauge"));
+    if (!c) return;
+    var ctx = c.ctx, W = c.w, H = c.h;
+    var min = 8, max = 26;
+    var cx = W / 2, cy = H * 0.60, R = Math.min(W * 0.40, H * 0.52);
+
+    function ang(pct) {
+      var t = (Math.min(max, Math.max(min, pct)) - min) / (max - min);
+      return Math.PI + t * Math.PI;
+    }
+
+    // zones
+    var zones = [[min, 15, "#CFE8D6"], [15, 20, "#F6E3C4"], [20, max, "#F0C7C0"]];
+    zones.forEach(function (z) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, ang(z[0]), ang(z[1]));
+      ctx.strokeStyle = z[2];
+      ctx.lineWidth = R * 0.30;
+      ctx.stroke();
+    });
+
+    // ticks
+    ctx.strokeStyle = "#C9D2CB";
+    ctx.lineWidth = 1;
+    for (var v = min; v <= max; v += 3) {
+      var a = ang(v);
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * (R * 0.86), cy + Math.sin(a) * (R * 0.86));
+      ctx.lineTo(cx + Math.cos(a) * (R * 0.80), cy + Math.sin(a) * (R * 0.80));
+      ctx.stroke();
+    }
+
+    var latest = data.telemetry.length ? data.telemetry[data.telemetry.length - 1] : null;
+    var pct = latest ? latest.moisture_pct : min;
+    var a = ang(pct);
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(a) * (R * 0.72), cy + Math.sin(a) * (R * 0.72));
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.lineCap = "round";
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = INK; ctx.fill();
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = INK;
+    ctx.font = "600 15px ui-monospace, monospace";
+    ctx.fillText(latest ? pct.toFixed(1) + "%" : "\u2014", cx, cy + R * 0.52);
+    ctx.fillStyle = MUTED;
+    ctx.font = "8.5px ui-sans-serif, system-ui, sans-serif";
+    ctx.fillText(latest ? (latest.risk_level || "").toUpperCase() : "NO READING", cx, cy + R * 0.52 + 13);
+
+    $("gaugeNote").textContent = latest ? pct.toFixed(1) + "% · " + latest.risk_level : "no reading";
+  }
+
+  function drawAll() { drawBars(); drawDonut(); drawGauge(); }
+
+  /* ------------------------------------------------------------------ *
+   *  render
+   * ------------------------------------------------------------------ */
+  function farmName(id) {
+    var f = data.farms.filter(function (x) { return x.id === id; })[0];
+    return f ? f.name : short(id);
+  }
+  function lotLabel(id) {
+    var l = data.listings.filter(function (x) { return x.id === id; })[0];
+    return l ? l.crop_type + " · " + kg(l.quantity_kg) : short(id);
+  }
+  function badge(kind, text) { return '<span class="badge b-' + esc(kind) + '">' + esc(text) + "</span>"; }
+
+  function renderKpis() {
+    var s = data.summary || {};
+    var avail = s.available_kg || 0;
+    var maxKg = data.listings.reduce(function (a, l) { return Math.max(a, l.quantity_kg); }, 0) || 1;
+    var gmv = s.gross_gmv_ngn || 0;
+    var fee = s.platform_revenue_ngn || 0;
+
+    $("kFarms").textContent = s.total_farms || 0;
+    $("kLots").textContent = s.total_listings || 0;
+    $("kKg").textContent = kg(avail);
+    $("kOrders").textContent = s.total_orders || 0;
+    $("kGmv").textContent = money(gmv);
+    $("kFee").textContent = money(fee);
+
+    $("bFarms").style.width = Math.min(100, (s.total_farms || 0) * 20) + "%";
+    $("bLots").style.width = Math.min(100, (s.total_listings || 0) * 20) + "%";
+    $("bKg").style.width = Math.min(100, (avail / Math.max(1, maxKg * Math.max(1, data.listings.length))) * 100) + "%";
+    $("bOrders").style.width = Math.min(100, (s.total_orders || 0) * 25) + "%";
+    $("bGmv").style.width = gmv > 0 ? "100%" : "0%";
+    $("bFee").style.width = gmv > 0 ? Math.max(4, (fee / gmv) * 100) + "%" : "0%";
+
+    $("cOrders").textContent = data.orders.length;
+    $("cLots").textContent = data.listings.length;
+    $("cFarms").textContent = data.farms.length;
+    $("cTele").textContent = data.telemetry.length;
+  }
+
+  function fillSelect(el, items, value, label) {
+    if (!el) return;
+    var prev = el.value;
+    el.innerHTML = "";
+    if (!items.length) {
+      var o = document.createElement("option");
+      o.value = ""; o.textContent = "— none yet —";
+      el.appendChild(o);
+      return;
+    }
+    items.forEach(function (it) {
+      var o = document.createElement("option");
+      o.value = value(it);
+      o.textContent = label(it);
+      el.appendChild(o);
+    });
+    if (prev && items.some(function (it) { return value(it) === prev; })) el.value = prev;
+  }
+
+  function renderSelects() {
+    fillSelect($("lFarm"), data.farms, function (f) { return f.id; },
+      function (f) { return f.name + " · " + f.location_state; });
+
+    var open = data.listings.filter(function (l) { return l.quantity_kg > 0 && l.status !== "spoiled"; });
+    fillSelect($("oListing"), open, function (l) { return l.id; },
+      function (l) { return l.crop_type + " · " + kg(l.quantity_kg) + " @ " + fullMoney(l.unit_price_ngn); });
+
+    fillSelect($("tListing"), data.listings, function (l) { return l.id; },
+      function (l) { return l.crop_type + " · " + short(l.id); });
+
+    fillSelect($("eOrder"), data.orders, function (o) { return o.id; },
+      function (o) { return short(o.id) + " · " + o.buyer_name + " · " + o.escrow_status; });
+  }
+
+  function renderTable() {
+    var wrap = $("tableWrap");
+    var rows = [];
+
+    if (view.tab === "orders") {
+      $("panelTitle").textContent = "Every order carries its own fee calculation and escrow state.";
+      rows = data.orders.map(function (o) {
+        var acts = "";
+        if (o.escrow_status === "pending") acts += '<button class="btn btn-line btn-sm" data-esc="funded" data-id="' + o.id + '">Fund</button>';
+        if (o.escrow_status === "funded") acts += '<button class="btn btn-line btn-sm" data-esc="released" data-id="' + o.id + '">Release</button>';
+        if (o.escrow_status !== "released" && o.escrow_status !== "refunded") acts += '<button class="btn btn-danger btn-sm" data-esc="refunded" data-id="' + o.id + '">Refund</button>';
+        return "<tr><td class='id'>" + short(o.id) + "</td><td>" + esc(o.buyer_name) + "<div class='id'>" + esc(o.buyer_type) + "</div></td>" +
+          "<td>" + esc(lotLabel(o.listing_id)) + "</td><td class='mono'>" + kg(o.quantity_kg) + "</td>" +
+          "<td class='mono'>" + fullMoney(o.gross_amount_ngn) + "</td><td class='mono'>" + fullMoney(o.platform_fee_ngn) + "</td>" +
+          "<td class='mono'>" + fullMoney(o.gross_amount_ngn - o.platform_fee_ngn) + "</td>" +
+          "<td>" + badge(o.escrow_status, o.escrow_status) + "</td><td><div class='act'>" + acts + "</div></td></tr>";
+      });
+      if (rows.length) {
+        wrap.innerHTML = "<table><thead><tr><th>ID</th><th>Buyer</th><th>Lot</th><th>Qty</th><th>Gross</th><th>Fee 5%</th><th>Net</th><th>Escrow</th><th></th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+      }
+    } else if (view.tab === "lots") {
+      $("panelTitle").textContent = "Lots enter the ledger as available, with a traceable farm ID.";
+      rows = data.listings.map(function (l) {
+        return "<tr><td class='id'>" + short(l.id) + "</td><td>" + esc(l.crop_type) + "</td><td>" + esc(farmName(l.farm_id)) + "</td>" +
+          "<td class='mono'>" + kg(l.quantity_kg) + "</td><td class='mono'>" + fullMoney(l.unit_price_ngn) + "/kg</td>" +
+          "<td class='mono'>" + (l.moisture_pct == null ? "—" : l.moisture_pct.toFixed(1) + "%") + "</td>" +
+          "<td>" + badge(l.status, l.status) + "</td>" +
+          "<td><div class='act'><button class='btn btn-line btn-sm' data-order-lot='" + l.id + "'>Order this</button></div></td></tr>";
+      });
+      if (rows.length) {
+        wrap.innerHTML = "<table><thead><tr><th>ID</th><th>Crop</th><th>Farm</th><th>Qty</th><th>Price</th><th>Moisture</th><th>Status</th><th></th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+      }
+    } else if (view.tab === "farms") {
+      $("panelTitle").textContent = "A co-op is onboarded with its state, cluster area and a verified contact number.";
+      rows = data.farms.map(function (f) {
+        return "<tr><td class='id'>" + short(f.id) + "</td><td>" + esc(f.name) + "</td><td>" + esc(f.location_state) + "</td>" +
+          "<td>" + esc(f.cluster_area || "—") + "</td><td class='mono'>" + esc(f.contact_phone) + "</td>" +
+          "<td>" + (f.verified ? badge("released", "verified") : badge("pending", "unverified")) + "</td></tr>";
+      });
+      if (rows.length) {
+        wrap.innerHTML = "<table><thead><tr><th>ID</th><th>Name</th><th>State</th><th>Cluster</th><th>Phone</th><th>Status</th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+      }
+    } else {
+      $("panelTitle").textContent = "Moisture readings raise the lot's risk tier: low, moderate or high.";
+      rows = data.telemetry.slice().reverse().map(function (t) {
+        return "<tr><td class='mono'>" + when(t.recorded_at) + "</td><td>" + esc(lotLabel(t.listing_id)) + "</td>" +
+          "<td class='mono'>" + Number(t.moisture_pct).toFixed(1) + "%</td>" +
+          "<td class='mono'>" + (t.ambient_temp_c == null ? "—" : t.ambient_temp_c.toFixed(1) + " °C") + "</td>" +
+          "<td>" + badge(t.risk_level, t.risk_level) + "</td></tr>";
+      });
+      if (rows.length) {
+        wrap.innerHTML = "<table><thead><tr><th>Time</th><th>Lot</th><th>Moisture</th><th>Temp</th><th>Risk</th></tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+      }
+    }
+
+    if (!rows.length) {
+      var msg = view.tab === "orders" ? "No orders yet — publish a lot, then place an order."
+        : view.tab === "lots" ? "No lots yet — register a farm, then publish a harvest lot."
+        : view.tab === "farms" ? "No co-operatives yet — use the form on the left."
+        : "No readings yet — record one from the telemetry card.";
+      wrap.innerHTML = "<div class='empty'>" + msg + "</div>";
+    }
+  }
+
+  function render() {
+    renderKpis();
+    renderSelects();
+    renderTable();
+    drawAll();
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  load
+   * ------------------------------------------------------------------ */
+  function refresh(quiet) {
+    // the API has no telemetry list endpoint; only the demo store keeps history
+    var jobs = [call("GET", "/farms/"), call("GET", "/listings/"), call("GET", "/orders/")];
+    if (MODE === "demo") jobs.push(call("GET", "/telemetry/"));
+    jobs.push(call("GET", "/analytics/summary"));
+    var teleIdx = MODE === "demo" ? 3 : -1;
+    var summaryIdx = jobs.length - 1;
+    return Promise.all(jobs).then(function (res) {
+      var ok = true;
+      if (res[0].status === 200 && Array.isArray(res[0].data)) data.farms = res[0].data; else ok = false;
+      if (res[1].status === 200 && Array.isArray(res[1].data)) data.listings = res[1].data; else ok = false;
+      if (res[2].status === 200 && Array.isArray(res[2].data)) data.orders = res[2].data; else ok = false;
+      if (teleIdx >= 0 && res[teleIdx].status === 200 && Array.isArray(res[teleIdx].data)) {
+        data.telemetry = res[teleIdx].data;
+      }
+      if (res[summaryIdx].status === 200 && res[summaryIdx].data) data.summary = res[summaryIdx].data; else ok = false;
+      if (!ok && MODE === "live") status("off", "api error");
+      else if (MODE === "live") status("live", "live api");
+      render();
+      if (!quiet) {
+        say("loaded " + data.farms.length + " farms, " + data.listings.length + " lots, " +
+            data.orders.length + " orders", "good", "sync");
+      }
+      return ok;
+    });
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  actions
+   * ------------------------------------------------------------------ */
+  function onCreateFarm(e) {
+    e.preventDefault();
+    var body = {
+      name: $("fName").value.trim(),
+      location_state: $("fState").value,
+      cluster_area: $("fArea").value.trim() || null,
+      contact_phone: $("fPhone").value.trim()
+    };
+    call("POST", "/farms/", body).then(function (r) {
+      if (r.status >= 400) return fail(r);
+      toast("Farm registered · " + short(r.data.id));
+      say("farm " + r.data.name + " registered (" + r.data.location_state + ")", "good", "farm");
+      return refresh(true);
+    });
+  }
+
+  function onPublish(e) {
+    e.preventDefault();
+    if (!$("lFarm").value) return toast("Register a farm first", true);
+    var body = {
+      farm_id: $("lFarm").value,
+      crop_type: $("lCrop").value,
+      quantity_kg: Number($("lKg").value),
+      unit_price_ngn: Number($("lPrice").value),
+      moisture_pct: $("lMoist").value === "" ? null : Number($("lMoist").value)
+    };
+    call("POST", "/listings/", body).then(function (r) {
+      if (r.status >= 400) return fail(r);
+      toast("Lot published · " + r.data.crop_type + " " + kg(r.data.quantity_kg));
+      say("lot " + r.data.crop_type + " published at " + fullMoney(r.data.unit_price_ngn) + "/kg", "good", "lot");
+      $("tListing").value = r.data.id;
+      return refresh(true);
+    });
+  }
+
+  function onOrder(e) {
+    e.preventDefault();
+    if (!$("oListing").value) return toast("Publish a lot first", true);
+    var body = {
+      listing_id: $("oListing").value,
+      buyer_name: $("oBuyer").value.trim(),
+      buyer_type: $("oType").value,
+      quantity_kg: Number($("oKg").value)
+    };
+    call("POST", "/orders/", body).then(function (r) {
+      if (r.status >= 400) return fail(r);
+      toast("Order placed · fee " + fullMoney(r.data.platform_fee_ngn));
+      say("order " + short(r.data.id) + " · gross " + fullMoney(r.data.gross_amount_ngn) +
+          " · fee " + fullMoney(r.data.platform_fee_ngn), "good", "order");
+      return refresh(true);
+    });
+  }
+
+  function onTelemetry(e) {
+    if (e) e.preventDefault();
+    if (!$("tListing").value) return toast("Publish a lot first", true);
+    var body = {
+      listing_id: $("tListing").value,
+      moisture_pct: Number($("tMoist").value),
+      ambient_temp_c: $("tTemp").value === "" ? null : Number($("tTemp").value)
+    };
+    call("POST", "/telemetry/", body).then(function (r) {
+      if (r.status >= 400) return fail(r);
+      var lvl = r.data.risk_level;
+      toast("Reading logged · " + lvl + " risk");
+      say("moisture " + Number(body.moisture_pct).toFixed(1) + "% \u2192 " + lvl.toUpperCase() + " risk",
+          lvl === "high" ? "bad" : lvl === "moderate" ? "warn" : "good", "telemetry");
+      if (MODE === "live") {
+        // the API only returns the verdict; keep our own history for the gauge
+        data.telemetry.push({
+          listing_id: body.listing_id, moisture_pct: body.moisture_pct,
+          ambient_temp_c: body.ambient_temp_c, risk_level: lvl, recorded_at: r.data.recorded_at || new Date().toISOString()
         });
-        await refresh();
-      });
+      }
+      return refresh(true);
+    });
+  }
 
-      document.getElementById("refresh-btn").addEventListener("click", refresh);
-    </script>
-  </body>
+  function setEscrow(id, state) {
+    call("PATCH", "/orders/" + id + "/escrow", { escrow_status: state }).then(function (r) {
+      if (r.status >= 400) return fail(r);
+      toast("Escrow \u2192 " + state);
+      say("order " + short(id) + " escrow \u2192 " + state, state === "refunded" ? "bad" : "good", "escrow");
+      return refresh(true);
+    });
+  }
+
+  function bulkEscrow(from, to) {
+    var list = data.orders.filter(function (o) { return o.escrow_status === from; });
+    if (!list.length) return toast("No " + from + " orders", true);
+    var chain = Promise.resolve();
+    list.forEach(function (o) {
+      chain = chain.then(function () { return call("PATCH", "/orders/" + o.id + "/escrow", { escrow_status: to }); });
+    });
+    chain.then(function () {
+      toast(list.length + " order(s) \u2192 " + to);
+      say("bulk escrow: " + list.length + " order(s) " + from + " \u2192 " + to, "good", "escrow");
+      return refresh(true);
+    });
+  }
+
+  function seed() {
+    var chain = call("POST", "/farms/", {
+      name: "Oka Cluster Co-op", location_state: "Edo", cluster_area: "Benin City", contact_phone: "+2348000000001"
+    }).then(function (r) {
+      if (r.status >= 400) return Promise.reject(r);
+      return call("POST", "/listings/", {
+        farm_id: r.data.id, crop_type: "Cassava", quantity_kg: 500, unit_price_ngn: 350, moisture_pct: 13
+      });
+    }).then(function (r) {
+      if (r.status >= 400) return Promise.reject(r);
+      return call("POST", "/orders/", {
+        listing_id: r.data.id, buyer_name: "Benin Cold Hub", buyer_type: "cold_hub", quantity_kg: 200
+      });
+    });
+
+    chain.then(function (r) {
+      if (r.status >= 400) return fail(r);
+      toast("Demo trade created · " + fullMoney(r.data.gross_amount_ngn));
+      say("seeded a trade: 500 kg cassava \u2192 200 kg order", "good", "seed");
+      return refresh(true);
+    }).catch(fail);
+  }
+
+  function snapshot() {
+    return {
+      mode: MODE, base: MODE === "live" ? BASE : "demo",
+      generated_at: new Date().toISOString(),
+      summary: data.summary, farms: data.farms, listings: data.listings,
+      orders: data.orders, telemetry: data.telemetry
+    };
+  }
+
+  function download(name, text, type) {
+    try {
+      var blob = new Blob([text], { type: type || "application/json" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+      return true;
+    } catch (e) { toast("Download blocked in this browser", true); return false; }
+  }
+
+  function exportJson() {
+    if (download("agriledger-console.json", JSON.stringify(snapshot(), null, 2))) {
+      say("exported console state \u2192 json", "good", "export");
+    }
+  }
+
+  function copyJson() {
+    var text = JSON.stringify(snapshot(), null, 2);
+    function done() { toast("State copied to clipboard"); say("copied console state", "good", "copy"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { toast("Clipboard blocked", true); });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { toast("Clipboard blocked", true); }
+      ta.remove();
+    }
+  }
+
+  function csvOfTab() {
+    var head, rows;
+    if (view.tab === "orders") {
+      head = ["order_id", "buyer", "buyer_type", "listing_id", "qty_kg", "gross_ngn", "fee_ngn", "net_ngn", "escrow"];
+      rows = data.orders.map(function (o) {
+        return [o.id, o.buyer_name, o.buyer_type, o.listing_id, o.quantity_kg, o.gross_amount_ngn,
+          o.platform_fee_ngn, (o.gross_amount_ngn - o.platform_fee_ngn).toFixed(2), o.escrow_status];
+      });
+    } else if (view.tab === "lots") {
+      head = ["listing_id", "crop", "farm", "qty_kg", "unit_price_ngn", "moisture_pct", "status"];
+      rows = data.listings.map(function (l) {
+        return [l.id, l.crop_type, farmName(l.farm_id), l.quantity_kg, l.unit_price_ngn,
+          l.moisture_pct == null ? "" : l.moisture_pct, l.status];
+      });
+    } else if (view.tab === "farms") {
+      head = ["farm_id", "name", "state", "cluster_area", "contact_phone", "verified"];
+      rows = data.farms.map(function (f) {
+        return [f.id, f.name, f.location_state, f.cluster_area || "", f.contact_phone, f.verified];
+      });
+    } else {
+      head = ["recorded_at", "listing_id", "moisture_pct", "ambient_temp_c", "risk_level"];
+      rows = data.telemetry.map(function (t) {
+        return [t.recorded_at, t.listing_id, t.moisture_pct, t.ambient_temp_c == null ? "" : t.ambient_temp_c, t.risk_level];
+      });
+    }
+    if (!rows.length) { toast("Nothing to export on this tab", true); return; }
+    var csv = [head.join(",")].concat(rows.map(function (r) {
+      return r.map(function (v) { return /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : v; }).join(",");
+    })).join("\n");
+    if (download("agriledger-" + view.tab + ".csv", csv, "text/csv;charset=utf-8")) {
+      say("exported " + rows.length + " " + view.tab + " row(s) \u2192 csv", "good", "export");
+    }
+  }
+
+  function health() {
+    return call("GET", "/health").then(function (r) {
+      if (r.status === 200) {
+        toast("API healthy · " + (MODE === "live" ? BASE : "demo store"));
+        say("health check ok", "good", "health");
+        if (MODE === "live") status("live", "live api");
+      } else {
+        toast("Health check failed", true);
+        say("health check failed", "bad", "health");
+        status("off", "unreachable");
+      }
+    });
+  }
+
+  function connect() {
+    var v = $("apiBase").value.trim();
+    if (!v) { toast("Paste an API base URL first", true); return; }
+    BASE = v.replace(/\/+$/, "");
+    MODE = "live";
+    status("busy", "connecting");
+    health().then(function () { return refresh(true); }).then(function (ok) {
+      if (ok) status("live", "live api");
+    });
+  }
+
+  function useDemo() {
+    MODE = "demo";
+    BASE = "";
+    status("demo", "demo data");
+    say("switched to the in-browser demo store", "good", "mode");
+    refresh(true);
+  }
+
+  /* ------------------------------------------------------------------ *
+   *  wiring
+   * ------------------------------------------------------------------ */
+  $("farmForm").addEventListener("submit", onCreateFarm);
+  $("listingForm").addEventListener("submit", onPublish);
+  $("orderForm").addEventListener("submit", onOrder);
+  $("teleForm").addEventListener("submit", onTelemetry);
+
+  $("eFund").addEventListener("click", function () {
+    if ($("eOrder").value) setEscrow($("eOrder").value, "funded"); else toast("No order selected", true);
+  });
+  $("eRelease").addEventListener("click", function () {
+    if ($("eOrder").value) setEscrow($("eOrder").value, "released"); else toast("No order selected", true);
+  });
+  $("eRefund").addEventListener("click", function () {
+    if ($("eOrder").value) setEscrow($("eOrder").value, "refunded"); else toast("No order selected", true);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".chip[data-moist]"), function (c) {
+    c.addEventListener("click", function () { $("tMoist").value = c.getAttribute("data-moist"); });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
+    t.addEventListener("click", function () {
+      Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (x) { x.classList.remove("on"); });
+      t.classList.add("on");
+      view.tab = t.getAttribute("data-tab");
+      renderTable();
+    });
+  });
+
+  // per-row buttons (delegated — rows are re-rendered constantly)
+  $("tableWrap").addEventListener("click", function (e) {
+    var esc0 = e.target.closest ? e.target.closest("[data-esc]") : null;
+    if (esc0) return setEscrow(esc0.getAttribute("data-id"), esc0.getAttribute("data-esc"));
+    var ord = e.target.closest ? e.target.closest("[data-order-lot]") : null;
+    if (ord) {
+      $("oListing").value = ord.getAttribute("data-order-lot");
+      $("oKg").focus();
+      toast("Lot selected — set a quantity and place the order");
+    }
+  });
+
+  $("refreshBtn").addEventListener("click", function () { refresh(); });
+  $("healthBtn").addEventListener("click", health);
+  $("seedBtn").addEventListener("click", seed);
+  $("fundAllBtn").addEventListener("click", function () { bulkEscrow("pending", "funded"); });
+  $("releaseAllBtn").addEventListener("click", function () { bulkEscrow("funded", "released"); });
+  $("exportBtn").addEventListener("click", exportJson);
+  $("copyBtn").addEventListener("click", copyJson);
+  $("clearBtn").addEventListener("click", function () { logEl.innerHTML = ""; say("log cleared", "good", "log"); });
+  $("logClear").addEventListener("click", function () { logEl.innerHTML = ""; });
+  $("logCopy").addEventListener("click", function () {
+    var txt = Array.prototype.map.call(logEl.children, function (r) { return r.textContent; }).join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { toast("Log copied"); });
+    else toast("Clipboard blocked", true);
+  });
+  $("tabExport").addEventListener("click", csvOfTab);
+  $("connectBtn").addEventListener("click", connect);
+  $("demoBtn").addEventListener("click", useDemo);
+
+  $("apiBase").addEventListener("keydown", function (e) { if (e.key === "Enter") connect(); });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === "r") { refresh(); }
+    if (e.key === "s") { seed(); }
+    if (e.key === "e") { exportJson(); }
+  });
+
+  var rt;
+  window.addEventListener("resize", function () {
+    clearTimeout(rt);
+    rt = setTimeout(drawAll, 120);
+  });
+
+  /* ------------------------------------------------------------------ *
+   *  boot
+   * ------------------------------------------------------------------ */
+  say("console ready · demo store, fee locked at 5.0%", "good", "boot");
+  status("demo", "demo data");
+  refresh(true).then(function () {
+    if (!db.farms.length && !data.farms.length) {
+      say("empty ledger — press \u2018Seed a demo trade\u2019 or use the forms", "warn", "hint");
+    }
+  });
+  $("apiBase").value = "";
+})();
+</script>
+</body>
 </html>
