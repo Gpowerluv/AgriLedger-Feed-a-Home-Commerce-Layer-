@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
+<script>document.documentElement.className += " js";</script>
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>AgriLedger — settlement &amp; cold-chain layer for Nigeria's fresh produce trade</title>
 <meta name="description" content="AgriLedger gives smallholder farm clusters verified listings, 5%-fee escrowed orders, and moisture-based spoilage flags — connecting Edo and Ondo harvests directly to urban grocers and cold hubs." />
@@ -146,13 +147,13 @@
   #exitBtn[hidden]{display:none}
   @keyframes appOpen{from{opacity:0; transform:scale(.986)} to{opacity:1; transform:none}}
 
-  .app-body{display:grid; grid-template-columns:272px 1fr; min-height:560px}
+  .app-body{display:grid; grid-template-columns:272px 1fr; min-height:520px}
 
   /* rail */
   .app-rail{
     background:#FAF9F5; border-right:1px solid var(--line-2);
     padding:16px 14px; display:flex; flex-direction:column; gap:14px;
-    max-height:720px; overflow-y:auto;
+    max-height:min(720px, 82vh); overflow-y:auto;
   }
   .rail-label{font-family:var(--mono); font-size:9.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); font-weight:600; display:block; margin-bottom:5px}
   .rail-ws{font-size:13.5px; font-weight:600; color:var(--ink)}
@@ -205,7 +206,7 @@
   .stepbtn[disabled]{opacity:.42; cursor:not-allowed}
 
   /* main */
-  .app-main{padding:20px 22px 26px; max-height:720px; overflow-y:auto; scroll-behavior:smooth; background:#fff}
+  .app-main{padding:20px 22px 26px; max-height:min(720px, 82vh); overflow-y:auto; scroll-behavior:smooth; background:#fff}
   .view{padding-top:2px; margin-bottom:26px}
   .view:last-child{margin-bottom:0}
   .view-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:12px; gap:10px}
@@ -362,8 +363,10 @@
   .foot a:hover{color:var(--forest);text-decoration:underline}
   .foot .right{margin-left:auto;display:flex;gap:20px;flex-wrap:wrap}
 
-  .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
-  .reveal.in{opacity:1;transform:none}
+  /* Only hide-for-reveal when scripting is actually running. With JS off or a
+     script error, content stays visible instead of a blank page. */
+  .js .reveal{opacity:0;transform:translateY(14px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .6s cubic-bezier(.2,.7,.2,1)}
+  .js .reveal.in{opacity:1;transform:none}
 
   @media (prefers-reduced-motion: reduce){
     html{scroll-behavior:auto}
