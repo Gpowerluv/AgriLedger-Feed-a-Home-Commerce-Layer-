@@ -1,7 +1,13 @@
 import json
+
+import sys
 from pathlib import Path
 
-from api.main import app
+# Running this as `python scripts/<name>.py` puts scripts/ on sys.path, not the
+# repository root, so `import api` would fail. Add the root explicitly.
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from api.main import app  # noqa: E402
 
 
 def main() -> None:
