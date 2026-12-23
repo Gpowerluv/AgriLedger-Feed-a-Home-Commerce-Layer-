@@ -1593,6 +1593,7 @@
 
     function doReset(silent) {
       clearTimers();
+      autoPending = false;
       running = false;
       D.run.disabled = false;
       D.run.textContent = "Run full flow";
@@ -1664,25 +1665,49 @@
     }
 
     /* ---------------- first-look autoplay ---------------- */
-    /* Opening on ₦0 / "no lot" / 0 orders reads as a broken workspace. The demo
-       plays itself once, the first time it is actually on screen, and never again —
-       Reset returns it to empty, and every button still works by hand. */
-    var autoRan = false;
+    /* Opening on ₦0 / "no lot" / 0 orders reads as a broken workspace. So it fills
+       itself in: shortly after load, or the moment it scrolls into view, whichever
+       comes first. One shot — Reset or any click in the workspace cancels it, and it
+       never replays. */
+    var autoRan = false, autoPending = false;
+
+    function autoStart() {
+      autoPending = false;
+      if (autoRan || running || S.lot || S.orders.length) return;
+      runFlow();
+    }
 
     function armAutoDemo() {
-      if (!APP || !("IntersectionObserver" in window)) return;
-      var io = new IntersectionObserver(function (entries) {
-        for (var i = 0; i < entries.length; i++) {
-          if (!entries[i].isIntersecting) continue;
-          io.disconnect();
-          setTimeout(function () {
-            if (!autoRan && !running && !S.lot && !S.orders.length) runFlow();
-          }, REDUCE ? 0 : 420);
-          return;
-        }
-      }, { threshold: 0.3 });
-      io.observe(APP);
+      if (!APP) return;
+      autoPending = true;
+      after(REDUCE ? 0 : 900, autoStart);
+
+      // Visible before the timer? Start then instead, and drop the timer.
+      if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (entries) {
+          for (var i = 0; i < entries.length; i++) {
+            if (!entries[i].isIntersecting) continue;
+            io.disconnect();
+            if (!autoPending) return;
+            clearTimers();
+            autoStart();
+            return;
+          }
+        }, { threshold: 0 });
+        io.observe(APP);
+      }
     }
+
+    // Any click inside the workspace means the visitor is driving: cancel a pending
+    // autoplay so it cannot reset the state they are building.
+    APP.addEventListener("click", function () {
+      if (!autoPending) return;
+      clearTimers();
+      autoPending = false;
+      running = false;
+      D.run.disabled = false;
+      D.run.textContent = "Run full flow";
+    }, true);
 
     if (D.launch) D.launch.addEventListener("click", function () { launchApp(true); });
     if (D.exit) D.exit.addEventListener("click", function () { exitApp(true); });

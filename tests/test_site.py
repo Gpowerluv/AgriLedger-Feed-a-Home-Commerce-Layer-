@@ -71,10 +71,11 @@ def test_workspace_populates_itself_on_first_view() -> None:
     html = INDEX.read_text(encoding="utf-8")
 
     assert "armAutoDemo" in html, "no first-view autoplay"
-    assert "IntersectionObserver" in html
     # autoplay must be one-shot, so Reset is not fought by a replay
     assert "autoRan" in html
-    assert "if (!autoRan && !running" in html
+    assert "if (autoRan || running || S.lot || S.orders.length) return;" in html
+    # a click in the workspace must cancel a pending autoplay
+    assert "autoPending" in html and "clearTimers();" in html
 
 
 def test_workspace_can_launch_full_screen() -> None:
