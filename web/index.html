@@ -856,6 +856,9 @@
           <div class="role">Founder, AgriLedger</div>
           <div class="loc">Benin City, Edo State, Nigeria</div>
           <a class="btn btn-lime" id="contactBtn" href="#ask">Request the pilot pack →</a>
+          <p class="fineprint" style="margin-top:10px">
+            or email <a href="mailto:godspoweradebusoye@gmail.com" style="color:var(--lime);text-decoration:underline;text-underline-offset:2px">godspoweradebusoye@gmail.com</a>
+          </p>
           <p class="fineprint">
             Includes the one-page pilot summary, the non-binding LOI template and the live API reference.
           </p>
@@ -893,14 +896,22 @@
      "Request the pilot pack" button becomes a direct mailto:. While it is
      empty, the button falls back to the project repository.
   ------------------------------------------------------------------ */
-  var CONTACT_EMAIL = "";
+  var CONTACT_EMAIL = "godspoweradebusoye@gmail.com";
   var FALLBACK_URL = "https://github.com/Gpowerluv/AgriLedger-Feed-a-Home-Commerce-Layer-";
+
+  var MAIL_SUBJECT = "AgriLedger pilot pack — request";
+  var MAIL_BODY =
+    "Hello Godspower,\n\n" +
+    "I would like the AgriLedger pilot pack (one-page summary, LOI template and API reference).\n\n" +
+    "A little about me / my organisation:\n\n" +
+    "\nThanks,\n";
 
   var contactBtn = document.getElementById("contactBtn");
   if (contactBtn) {
     if (CONTACT_EMAIL) {
       contactBtn.href = "mailto:" + CONTACT_EMAIL +
-        "?subject=" + encodeURIComponent("AgriLedger pilot pack — request");
+        "?subject=" + encodeURIComponent(MAIL_SUBJECT) +
+        "&body=" + encodeURIComponent(MAIL_BODY);
     } else {
       contactBtn.href = FALLBACK_URL;
       contactBtn.target = "_blank";
